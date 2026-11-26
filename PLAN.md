@@ -258,6 +258,32 @@ code, and no Starfleet/Federation logos or other trademarks.
   (`slate500` fill) · disabled (`slate900` outline/text).
 - Motion: subtle; blinking indicators, smooth value transitions.
 
+### Theme metrics (decision, 2026-11-26)
+
+Base values in logical px at `uiScale` 1.0 (from the ver03 mockups). Every
+size = base × `uiScale` (× per-screen override). Physical sizes are rounded
+to whole px (except `borderWidth`); floors keep small scales usable
+(fonts ≥ 10, bar ≥ 8).
+
+| Token | Base | Used for |
+|---|---|---|
+| `barThickness` | 14 | single segmented bar (top/bottom) |
+| `rowHeight` | 40 | content rows, buttons, task boxes |
+| `rowGap` | 10 | bar→row; top frame = 14 + 10 + 40 + 8 = 72 |
+| `columnWidth` | 150 | left column (elbow vertical arm) |
+| `gap` | 6 | between segments, boxes, panels |
+| `elbowOuterRadius` / `elbowInnerRadius` | 32 / 14 | full-frame corners |
+| `railThickness` / rail radii | 14 / 20, 8 | Rails mode |
+| `pillRadius` | ½ height | caps on secondary screens |
+| `borderWidth` | 1.5 | box outlines, hairlines |
+| `stripWidth` | 12 | vertical strips beside column groups |
+| `readoutHeight` | 62 | CPU/MEM/PWR/NET panels |
+| `keypadCell` | 58 × 28 | desktops keypad |
+| `meterCell` | 9 × 10, gap 3 | segmented meters |
+| fonts | `micro` 11 · `label` 12 · `body` 16 · `item` 18 · `value` 22 · `headline` 26 · `display` 40 | codes · row labels · body · buttons/tasks · readout values · clock/stardate · launcher search |
+| font families | Antonio (UI), DejaVu Sans Mono (terminal) | |
+| motion | `fast` 150 ms · `normal` 220 ms · `retract` 340 ms · easing OutCubic | hover · slides · auto-hide |
+
 ### Mockups (`mockups/verNN/`)
 
 Hand-drawn SVGs used as the design reference; open in a browser or Inkscape.
@@ -778,7 +804,7 @@ works with no shell; or switch to a TTY and run
       committed directly); `.gitignore` covers editor files, `.qmlls.ini`,
       QML caches, runtime `state.json`/logs, `wallpapers/originals/` and
       `wallpapers/cache/`. Spike `results-*.txt` and screenshots are kept.
-- [ ] **Theme metrics table** — concrete base sizes/fonts from the mockups.
+- [x] **Theme metrics table** — see *Visual language → Theme metrics*.
 - [ ] **Config schema + state split** — full `config.json` with defaults;
       shell-written state in `~/.local/state/lcars/state.json`.
 - [x] **Terminal as separate instance** — decided **no**: one config, tabs
