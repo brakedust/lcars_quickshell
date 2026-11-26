@@ -1,0 +1,176 @@
+{
+  "license": "CC BY 4.0 (ESA/Webb, ESA/Hubble) — credit must be shown clearly and visibly with the image",
+  "images": [
+    {
+      "id": "weic2205a",
+      "file": "weic2205a.jpg",
+      "title": "NIRCam Image of the “Cosmic Cliffs” in Carina",
+      "shortTitle": "COSMIC CLIFFS · NGC 3324 · CARINA",
+      "credit": "NASA, ESA, CSA, and STScI",
+      "source": "https://esawebb.org/images/weic2205a/",
+      "size": [
+        7680,
+        4448
+      ],
+      "shape": "landscape-16:9",
+      "originalSize": [
+        14575,
+        8441
+      ]
+    },
+    {
+      "id": "weic2207a",
+      "file": "weic2207a.jpg",
+      "title": "Southern Ring Nebula (NIRCam and MIRI Images Side by Side)",
+      "shortTitle": "SOUTHERN RING NEBULA · NGC 3132",
+      "credit": "NASA, ESA, CSA, STScI, and the Webb ERO Production Team",
+      "source": "https://esawebb.org/images/weic2207a/",
+      "size": [
+        9284,
+        4310
+      ],
+      "shape": "ultrawide",
+      "originalSize": [
+        9284,
+        4310
+      ]
+    },
+    {
+      "id": "weic2208a",
+      "file": "weic2208a.jpg",
+      "title": "Stephan’s Quintet (NIRCam + MIRI Imaging)",
+      "shortTitle": "STEPHAN’S QUINTET",
+      "credit": "NASA, ESA, CSA, and STScI",
+      "source": "https://esawebb.org/images/weic2208a/",
+      "size": [
+        7680,
+        7363
+      ],
+      "shape": "square",
+      "originalSize": [
+        12654,
+        12132
+      ]
+    },
+    {
+      "id": "weic2211a",
+      "file": "weic2211a.jpg",
+      "title": "Cartwheel Galaxy (NIRCam and MIRI Composite Image)",
+      "shortTitle": "CARTWHEEL GALAXY",
+      "credit": "NASA, ESA, CSA, STScI",
+      "source": "https://esawebb.org/images/weic2211a/",
+      "size": [
+        4685,
+        4312
+      ],
+      "shape": "square",
+      "originalSize": [
+        4685,
+        4312
+      ]
+    },
+    {
+      "id": "weic2301a",
+      "file": "weic2301a.jpg",
+      "title": "Webb Inspects NGC 346 (NIRCam Image)",
+      "shortTitle": "NGC 346 · SMALL MAGELLANIC CLOUD",
+      "credit": "NASA, ESA, CSA, STScI, A. Pagan (STScI)",
+      "source": "https://esawebb.org/images/weic2301a/",
+      "size": [
+        5288,
+        7680
+      ],
+      "shape": "portrait",
+      "originalSize": [
+        7884,
+        11451
+      ]
+    },
+    {
+      "id": "weic2216b",
+      "file": "weic2216b.jpg",
+      "title": "Webb Takes a Stunning, Star-Filled Portrait of the Pillars of Creation (Full View)",
+      "shortTitle": "PILLARS OF CREATION · WEBB NIRCAM",
+      "credit": "NASA, ESA, CSA, STScI; J. DePasquale, A. Koekemoer, A. Pagan (STScI)",
+      "source": "https://esawebb.org/images/weic2216b/",
+      "size": [
+        4434,
+        7680
+      ],
+      "shape": "portrait",
+      "originalSize": [
+        8423,
+        14589
+      ]
+    },
+    {
+      "id": "heic0910e",
+      "file": "heic0910e.jpg",
+      "title": "WFC3 visible image of the Carina Nebula",
+      "shortTitle": "CARINA NEBULA · HUBBLE WFC3",
+      "credit": "NASA, ESA and the Hubble SM4 ERO Team",
+      "source": "https://esahubble.org/images/heic0910e/",
+      "size": [
+        4533,
+        2618
+      ],
+      "shape": "landscape-16:9",
+      "originalSize": [
+        4533,
+        2618
+      ]
+    },
+    {
+      "id": "heic0506a",
+      "file": "heic0506a.jpg",
+      "title": "Out of this whirl: The Whirlpool Galaxy (M51) and companion galaxy",
+      "shortTitle": "WHIRLPOOL GALAXY · M51",
+      "credit": "NASA, ESA, S. Beckwith (STScI), and The Hubble Heritage Team (STScI/AURA)",
+      "source": "https://esahubble.org/images/heic0506a/",
+      "size": [
+        7680,
+        5330
+      ],
+      "shape": "landscape-3:2",
+      "originalSize": [
+        11477,
+        7965
+      ]
+    },
+    {
+      "id": "heic1509a",
+      "file": "heic1509a.jpg",
+      "title": "Westerlund 2 — Hubble’s 25th anniversary image",
+      "shortTitle": "WESTERLUND 2",
+      "credit": "NASA, ESA, the Hubble Heritage Team (STScI/AURA), A. Nota (ESA/STScI), and the Westerlund 2 Science Team",
+      "source": "https://esahubble.org/images/heic1509a/",
+      "size": [
+        7680,
+        5755
+      ],
+      "shape": "landscape-4:3",
+      "originalSize": [
+        8919,
+        6683
+      ]
+    },
+    {
+      "id": "heic1501a",
+      "file": "heic1501a.jpg",
+      "title": "New view of the Pillars of Creation — visible",
+      "shortTitle": "PILLARS OF CREATION · HUBBLE",
+      "credit": "NASA, ESA/Hubble and the Hubble Heritage Team",
+      "source": "https://esahubble.org/images/heic1501a/",
+      "size": [
+        5891,
+        6144
+      ],
+      "shape": "portrait",
+      "originalSize": [
+        6780,
+        7071
+      ]
+    }
+  ],
+  "note": "Repo copies are downscaled (long side <= 7680 px, JPEG q80-90, <= 6 MB each). Full-resolution originals: see each 'source' page (download: <site>/media/archives/images/large/<id>.jpg)."
+}
