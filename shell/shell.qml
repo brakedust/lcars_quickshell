@@ -46,6 +46,11 @@ ShellRoot {
         }
     }
 
+    // Also instantiates the Notifications singleton (the D-Bus server).
+    NotificationPopups {
+        screen: Quickshell.screens.find(s => s.name === root.primaryName) ?? null
+    }
+
     IpcHandler {
         target: "frame"
         function setMode(mode: string): void { Config.setFrameMode(mode) }

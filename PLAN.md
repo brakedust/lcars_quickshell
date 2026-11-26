@@ -11,10 +11,36 @@ replaces `plasmashell` while keeping KWin and the rest of Plasma's services.
 - Font: Antonio (variable weight) in `~/.local/share/fonts`
 - Displays today: one output, `DP-3` 1920×1080 @ scale 1 (KScreen priority 1)
 
+## Progress
+
+**Keep this table current:** update it (and the phase's own *Status* line)
+whenever work lands, is deferred, or is reordered.
+
+Last updated: 2026-11-26.
+
+| Item | Status | Commit | Details |
+|---|---|---|---|
+| Planning, mockups ver01–ver03, wallpapers | ✅ done | `89b765c`, `6941101` | *Visual language*, *Backgrounds* |
+| Phase 0 — verification spikes S1–S16 | ✅ done | `d67ec58`, `169b56a` | *Phase 0 — Verification spikes* |
+| Phase 1 — Foundations (components, gallery, install scripts, splash) | ✅ done | `188f105` | *Phases → Phase 1* |
+| Phase 2 — Frame (per-screen frame, wallpapers, config/state, auto-hide modes) | ✅ done | `9da1fb0` | *Phases → Phase 2* |
+| Phase 3 — Clock / stardate (top-left elbow) | ✅ done | `b9b4578` | *Phases → Phase 3* |
+| Notifications (minimal) — pulled forward from Phase 6 | ✅ done | (next commit) | *Phases → Notifications (minimal)* |
+| Phase 6a — App launcher + window switcher | ▶ **next** | — | *Phases → Phase 6* |
+| Phase 4 — System readouts | ⏸ deferred | — | after the launcher/switcher |
+| Phase 5 — Media / audio | ⬜ todo | — | |
+| Phase 6b — Drop-down terminal (tmux) | ⬜ todo | — | |
+| Phase 6c — Notifications: history, DND, grouping | ⬜ todo | — | |
+| Phase 7 — Desktop completeness (tasks, keypad, tray, retract anim, peek) | ⬜ todo | — | |
+
+Legend: ✅ done · ▶ in progress / next · ⏸ deferred · ⬜ todo.
+
 ## Working agreement
 
 - **Planning mode:** this document is developed through discussion; no
   implementation until explicitly started.
+- **Track completion here:** the *Progress* table above is the source of
+  truth for what's done; each phase section carries a dated *Status* line.
 - **Learning exercise:** each phase discusses the *why* — system integration
   (systemd, KWin, Wayland protocols, session startup) and Quickshell/QML
   internals — not just the code. Unverified assumptions are marked **(verify)**.
@@ -208,7 +234,7 @@ owned, to avoid activating it), or the session disables the splash. Phase 1.
 |----------------------------|--------------------------------------------------|
 | Panels / task manager      | Frame + task list (2, 7)                         |
 | Wallpaper / desktop layer  | Background `PanelWindow` (2)                     |
-| Notifications server       | `NotificationServer` + LCARS popups (6) — until then nothing serves notifications (activation file only waits for plasmashell, S1–S4) |
+| Notifications server       | ✅ minimal server + LCARS popups (pulled forward from 6 — see *Notifications (minimal)*); full design in 6 |
 | Kickoff / KRunner launcher | LCARS app launcher (`DesktopEntries`) (6)        |
 | System tray / StatusNotifier | `SystemTray` (7)                               |
 | OSDs (volume/brightness)   | LCARS OSD (5)                                    |
@@ -759,7 +785,34 @@ Notes:
   `SystemClock` (precision: minutes is enough for the stardate; seconds for
   the clock).
 
+### Notifications (minimal) — pulled forward, 2026-11-26
+
+**Why:** VS Code froze twice in the LCARS session. Core dump: its main
+thread was in libnotify `notify_get_server_caps` → synchronous
+`g_dbus_proxy_new_for_bus_sync(org.freedesktop.Notifications)`. With no
+server, D-Bus activates `plasma_waitforname`, which waits ~60 s for
+plasmashell and then fails ("Service was not registered within timeout") —
+the caller is blocked the whole time. **Any session without plasmashell
+must own `org.freedesktop.Notifications` from the start.**
+
+- `services/Notifications.qml` (singleton): `NotificationServer`
+  (`keepOnReload`, plain-text body, actions); expiry handled centrally by
+  one 500 ms timer over per-id deadlines (default 6 s, `expireTimeout` if
+  given, critical/resident never), pause while hovered.
+- `modules/NotificationPopups.qml`: up to 4 cards, newest first, top-right
+  of the primary screen's work area (exclusiveZone 0 → KWin keeps it below
+  the frame); elbow header with app name (red for critical), coral summary,
+  body, action buttons, received time; click to dismiss.
+- Verified live: server answers `GetCapabilities` in ~8 ms (body,
+  actions); normal/action/critical cards render; expiry independent per
+  card.
+- Lesson: a `Repeater` over a recomputed JS array recreates every delegate
+  on each change — keep timers/timestamps in the service, keyed by id.
+- Still Phase 6: history panel, DND, grouping, images/markup, OSD.
+
 ### Phase 4 — System readouts
+
+**Deferred (2026-11-26)** — app launcher + switcher come first.
 - `Readout`, `Gauge` components.
 - **Decision:** sidebar blocks show both a segmented meter and the numeric
   value (as in `desktop-frame.svg`).
@@ -771,6 +824,16 @@ Notes:
 - Now-playing + transport controls via `Quickshell.Services.Mpris`.
 
 ### Phase 6 — Notifications, app launcher, drop-down terminal
+
+**Status (2026-11-26):** split into 6a launcher + switcher (▶ next),
+6b drop-down terminal (⬜), 6c full notifications (⬜; minimal server ✅
+pulled forward). Launcher/switcher decisions: launcher fills the
+application area inside the frame (not a centered overlay), with the
+category column; switcher = **both** a task row in the bottom bar and an
+LCARS switcher overlay with its own shortcut (KWin Alt+Tab stays); launcher
+shortcut `Meta+Space` (unbound in kglobalshortcutsrc). Apps launch via
+`kioclient exec <desktop file>` → own `app-<id>@<uuid>.service` (verified),
+so they survive shell restarts.
 - `NotificationServer` with LCARS popups and a history panel.
 - App launcher overlay over `DesktopEntries` with fuzzy search, toggled via
   the launcher shortcut (see *Launcher shortcut*). Quickshell's
