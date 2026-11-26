@@ -25,7 +25,7 @@ Last updated: 2026-11-26.
 | Phase 1 — Foundations (components, gallery, install scripts, splash) | ✅ done | `188f105` | *Phases → Phase 1* |
 | Phase 2 — Frame (per-screen frame, wallpapers, config/state, auto-hide modes) | ✅ done | `9da1fb0` | *Phases → Phase 2* |
 | Phase 3 — Clock / stardate (top-left elbow) | ✅ done | `b9b4578` | *Phases → Phase 3* |
-| Notifications (minimal) — pulled forward from Phase 6 | ✅ done | (next commit) | *Phases → Notifications (minimal)* |
+| Notifications (minimal) — pulled forward from Phase 6 | ✅ done | `ff80a1c` | *Phases → Notifications (minimal)* |
 | Phase 6a — App launcher + window switcher | ▶ **next** | — | *Phases → Phase 6* |
 | Phase 4 — System readouts | ⏸ deferred | — | after the launcher/switcher |
 | Phase 5 — Media / audio | ⬜ todo | — | |
