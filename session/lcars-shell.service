@@ -1,0 +1,16 @@
+# Installed by install-lcars_shell.sh — removed by remove-lcars_shell.sh.
+# Runs the LCARS Quickshell in the slot plasmashell normally occupies
+# (same ordering/target as plasma-plasmashell.service), only in the LCARS session.
+[Unit]
+Description=LCARS Quickshell
+PartOf=graphical-session.target
+After=plasma-ksmserver.service
+ConditionEnvironment=DESKTOP_SESSION=@SESSION_FILE@
+
+[Service]
+ExecStart=@QS@ -c lcars
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=plasma-core.target

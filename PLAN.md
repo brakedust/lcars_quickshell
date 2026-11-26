@@ -634,6 +634,35 @@ only drops the *viewer*; the tab reattaches on reload. tmux 3.8 is installed.
 ## Phases
 
 ### Phase 1 — Foundations
+
+**Status (2026-11-26): ✅ done** — verified in a real LCARS login: splash
+ends quickly (our `setStage("desktop")`), bar + GALLERY/KONSOLE work,
+LOG OUT works (takes a few seconds while ksmserver closes apps → the button
+now shows "LOGGING OUT…").
+- `shell/lcars/`: `Theme` (singleton: palette, metrics, fonts, motion,
+  `px()`/`font()`), `Label`, `Elbow`, `Pill`, `Box`, `Button`, `Bar`,
+  `FrameEdge`, `Hairline`, `Keypad`.
+- `shell/dev/Gallery.qml` — every component + live `uiScale` buttons
+  (`qs ipc -c lcars call gallery toggle|open|close`).
+- `shell/modules/PlaceholderBar.qml` — temporary top `FrameEdge` (GALLERY,
+  KONSOLE, two-step LOG OUT) until the Phase 2 frame.
+- `shell/services/Splash.qml` — `KSplash.setStage("desktop")` once the bar
+  is up (`busctl --auto-start=no`, only if ksplash is running).
+- IPC: `gallery`, `theme.setScale(real)/scale()`, `shell.reload()`.
+- `session/` templates, `scripts/common.sh`, `install-`/`remove-`/
+  `status-lcars_shell.sh` (installed + verified idempotent), `dev-nested.sh`
+  (+ `scripts/nested-session.sh`), verified nested.
+
+Learned while building:
+- `import qs.lcars` / `qs.dev` / … works for subdirectories of the config;
+  a file starting with `pragma Singleton` + `Singleton {}` is a singleton.
+- IPC function names `show`/`hide` clash with `qs ipc show` → use
+  `open`/`close`.
+- Live reload very occasionally misses an edit (also seen in S6); fallback
+  `qs ipc -c lcars call shell reload`.
+- Scripts: `cmd | grep -q` under `pipefail` fails when grep exits early
+  (SIGPIPE); `… | put_file` runs `put_file` in a subshell so its variables
+  are lost → use `put_file < <(…)`.
 - Repo layout, `shell.qml` entry, `Theme` singleton.
 - Components: `Elbow`, `Pill`, `Box`, `Button`, `Bar`, `FrameEdge`,
   `Hairline`, `Keypad`.
@@ -697,6 +726,9 @@ my_quickshell/
 ├── remove-lcars_shell.sh
 ├── status-lcars_shell.sh
 ├── dev-nested.sh       # nested KWin + own D-Bus for dev (size/outputs/scale flags)
+├── scripts/
+│   ├── common.sh       # shared narrated-output helpers for the three scripts
+│   └── nested-session.sh  # runs inside the nested KWin
 ├── mockups/            # SVG design references, one folder per iteration
 │   ├── ver01/
 │   ├── ver02/
@@ -711,8 +743,9 @@ my_quickshell/
 │   ├── shell.qml
 │   ├── lcars/          # reusable components + Theme
 │   ├── dev/            # component gallery and other dev-only windows
-│   ├── modules/        # frame, clock, stats, media
-│   └── services/       # data providers (SystemStats, Stardate, ...)
+│   ├── modules/        # frame, clock, stats, media (Phase 1: PlaceholderBar)
+│   ├── services/       # data providers (Phase 1: Splash)
+│   └── .qmlls.ini      # empty; enables QML tooling (gitignored)
 └── session/
     ├── lcars.desktop
     ├── plasma-plasmashell-lcars.conf
