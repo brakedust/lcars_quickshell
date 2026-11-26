@@ -56,16 +56,41 @@ Item {
         }
     }
 
-    // Label sits in the vertical arm, at the end away from the bar, right-aligned.
-    Label {
-        visible: root.label !== ""
-        text: root.label
-        color: root.labelColor
-        size: Theme.fontBody
-        font.weight: Font.DemiBold
-        horizontalAlignment: Text.AlignRight
+    // Text sits in the vertical arm, at the end away from the bar, right-aligned:
+    // an optional small caption above a label (or anything placed in `content`).
+    property string caption: ""
+    property int labelSize: Theme.fontBody
+    default property alias content: extra.data
+
+    Column {
         width: root.columnWidth - Theme.labelPadding * 2
         x: root.flipX ? root.width - root.columnWidth + Theme.labelPadding : Theme.labelPadding
         y: root.flipY ? Theme.labelPadding / 2 : root.height - height - Theme.labelPadding / 2
+        spacing: -Theme.px(2)
+
+        Label {
+            visible: root.caption !== ""
+            width: parent.width
+            text: root.caption
+            color: root.labelColor
+            size: Theme.fontLabel
+            horizontalAlignment: Text.AlignRight
+        }
+        Label {
+            visible: root.label !== ""
+            width: parent.width
+            text: root.label
+            color: root.labelColor
+            size: root.labelSize
+            font.weight: Font.DemiBold
+            horizontalAlignment: Text.AlignRight
+        }
+        Item {
+            id: extra
+            width: parent.width
+            implicitHeight: childrenRect.height
+            height: implicitHeight
+            visible: children.length > 0
+        }
     }
 }

@@ -30,11 +30,24 @@ Item {
         anchors { fill: parent; topMargin: Theme.gap; bottomMargin: Theme.gap; rightMargin: Theme.columnZone - Theme.columnWidth }
         spacing: Theme.gap
 
+        Button {
+            Layout.fillWidth: true
+            implicitHeight: Theme.keypadCellHeight
+            label: "AUTOHIDE"
+            labelSize: Theme.fontBody
+            active: Config.frameMode !== "full"
+            onClicked: Config.setFrameMode(Config.frameMode === "full" ? Config.autohideMode : "full")
+        }
+
+        // System monitors (filled in Phase 4).
         RowLayout {
             spacing: Theme.gap
             Layout.fillWidth: true
-            Rectangle { Layout.preferredWidth: Theme.stripWidth; Layout.fillHeight: true; color: Theme.white }
+            // Fixed height, not fillHeight: a stretching child makes the whole
+            // row stretch, which pushed the monitors down the column.
+            Rectangle { Layout.preferredWidth: Theme.stripWidth; Layout.preferredHeight: monitors.implicitHeight; color: Theme.white }
             ColumnLayout {
+                id: monitors
                 spacing: Theme.gap
                 Layout.fillWidth: true
                 Readout { label: "CPU" }
@@ -60,14 +73,6 @@ Item {
                 spacing: Theme.gap
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                Button {
-                    Layout.fillWidth: true
-                    implicitHeight: Theme.keypadCellHeight
-                    label: "AUTOHIDE"
-                    labelSize: Theme.fontBody
-                    active: Config.frameMode !== "full"
-                    onClicked: Config.setFrameMode(Config.frameMode === "full" ? Config.autohideMode : "full")
-                }
                 Box {
                     Layout.fillWidth: true
                     Layout.preferredHeight: Theme.keypadCellHeight

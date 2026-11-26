@@ -16,6 +16,9 @@ Item {
     property string edge: "top"                  // top | bottom
     property bool elbow: true
     property string elbowLabel: ""
+    property string elbowCaption: ""
+    property int elbowLabelSize: Theme.fontBody
+    property Component elbowExtra: null           // custom content under the caption
     property color elbowColor: Theme.slate500
     property string leadLabel: ""                // pill-cap label when elbow is false
     property var segments: bar.standard
@@ -35,6 +38,9 @@ Item {
         corner: root.isTop ? "topLeft" : "bottomLeft"
         color: root.elbowColor
         label: root.elbowLabel
+        caption: root.elbowCaption
+        labelSize: root.elbowLabelSize
+        Loader { anchors.right: parent.right; sourceComponent: root.elbowExtra }
         height: root.height
         width: implicitWidth
     }

@@ -734,6 +734,24 @@ Notes:
   `frame setMode`, zone-after-animation ordering (simple slide first).
 
 ### Phase 3 — Clock / stardate
+
+**Status (2026-11-26): ✅ done** (live in the LCARS session + nested 2-output).
+- **Decision (placement, revised):** stardate **and** clock both in the
+  **top-left elbow** (`STARDATE 2026.11.26` over `HH:mm` + small seconds) —
+  not strictly LCARS-faithful, but good use of the elbow space. The
+  **bottom-left elbow stays ACCESS** = launcher entry point (Phase 6).
+  Secondary screens (no elbows) show clock + stardate at the start of their
+  top row.
+- **Layout changes (same session):** SESSION button moved to the right end
+  of the top row (next to GALLERY); left column order is now AUTOHIDE →
+  CPU/MEM/PWR/NET → ALERT → filler.
+- Qt Layouts lesson: a layout stretches if *any* child has
+  `Layout.fillHeight` — the monitors' side strip made their group stretch
+  and pushed it down; give such strips an explicit height instead.
+- `services/Time.qml` singleton: one `SystemClock` (seconds) for all screens.
+- `Elbow` gained `caption`, `labelSize` and a default content slot;
+  `FrameEdge` passes `elbowCaption`, `elbowLabelSize`, `elbowExtra`.
+
 - Time, date, and a stardate.
 - **Decision:** stardate = the real date formatted `YYYY.MM.DD`
   (e.g. `2026.11.25`), shown under a `STARDATE` label in coral. Implemented
