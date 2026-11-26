@@ -46,6 +46,10 @@ Singleton {
     readonly property int railThickness: px(14, 8)
     readonly property int railOuterRadius: px(20, 8)
     readonly property int railInnerRadius: px(8, 4)
+    // Space a rail reserves (rail + small gap), i.e. the exclusive zone in Rails mode.
+    readonly property int railZone: px(20, 10)
+    // Exclusive zone of the left column in Full mode (column + gap to the hairline).
+    readonly property int columnZone: columnWidth + px(10, 4)
     readonly property real borderWidth: Math.max(1, 1.5 * uiScale)
     readonly property int stripWidth: px(12, 6)
     readonly property int readoutHeight: px(62, 36)

@@ -88,10 +88,14 @@ else
   put_file "$CONFIG_JSON" <<'EOF'
 {
   "uiScale": 1.0,
-  "primaryScreen": ""
+  "primaryScreen": "",
+  "screens": {},
+  "wallpaper": { "mode": "rotate", "intervalMin": 30, "fixed": "" },
+  "autohide": { "mode": "rails" },
+  "terminal": { "heightRatio": 0.5 }
 }
 EOF
-  result "CHANGED (starter config; schema grows in Phase 2)"
+  result "CHANGED (starter config with defaults — see PLAN.md → Configuration file)"
 fi
 
 # ---- 4 ------------------------------------------------------------------------
@@ -128,8 +132,13 @@ fi
 
 # ---- 7 ------------------------------------------------------------------------
 step "Pre-scale wallpapers"
-why "loading screen-sized copies saves ~200 MB of RAM per wallpaper"
-result "SKIP — wallpapers arrive in Phase 2"
+why "the shell loads 4K-sized copies from the cache, not the up-to-7680 px repo images (~200 MB RAM each to decode)"
+CACHE_WALL="$LCARS_CACHE_DIR/wallpapers"
+before=$(ls "$CACHE_WALL"/*.jpg 2>/dev/null | wc -l)
+if [ "$DRY" = 1 ]; then printf '      WOULD RUN: %s\n' "$REPO_DIR/wallpapers/prescale.sh --quiet"
+else run "$REPO_DIR/wallpapers/prescale.sh" --quiet || die "prescale failed"; fi
+note "$CACHE_WALL: $(ls "$CACHE_WALL"/*.jpg 2>/dev/null | wc -l) images (was $before); up-to-date copies are skipped"
+result "OK"
 
 # ---- 8 ------------------------------------------------------------------------
 step "Install the login-screen session entry (sudo)"

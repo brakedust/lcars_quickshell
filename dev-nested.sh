@@ -9,6 +9,9 @@
 #   --scale 1         output scale, e.g. 2 to simulate HiDPI/4K
 #   --konsole         also start a Konsole inside, to have a normal window
 #   --gallery         open the component gallery on start
+#
+# IPC to the nested instance needs its display, e.g.:
+#   WAYLAND_DISPLAY=wayland-lcars-dev qs ipc -p "$PWD/shell" call frame setMode rails
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -20,7 +23,7 @@ while [ $# -gt 0 ]; do
     --scale) SCALE="$2"; shift ;;
     --konsole) KONSOLE=1 ;;
     --gallery) GALLERY=1 ;;
-    -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
   shift

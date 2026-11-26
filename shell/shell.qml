@@ -6,27 +6,52 @@ import qs.dev
 import qs.modules
 import qs.services
 
-// LCARS shell entry point (run with `qs -c lcars` once installed,
-// or `qs -p <repo>/shell` during development).
+// LCARS shell entry point (`qs -c lcars` once installed, or `qs -p <repo>/shell`).
 ShellRoot {
     id: root
 
     property bool galleryOpen: Quickshell.env("LCARS_GALLERY") === "1"
 
-    Splash { id: splash }
+    // Primary screen: config.primaryScreen by output name, else the first screen.
+    readonly property string primaryName: {
+        const names = Quickshell.screens.map(s => s.name)
+        return names.includes(Config.primaryScreen) ? Config.primaryScreen : (names[0] ?? "")
+    }
 
-    PlaceholderBar {
-        screen: Quickshell.screens[0]
-        galleryOpen: root.galleryOpen
-        onToggleGallery: root.galleryOpen = !root.galleryOpen
-        // Report "desktop ready" once our first surface is up.
-        Component.onCompleted: splash.report()
+    // config.json uiScale drives every Theme metric (re-applied when it changes).
+    Binding { target: Theme; property: "uiScale"; value: Config.uiScale }
+
+    Splash { id: splash }
+    Component.onCompleted: splash.report()
+
+    Variants {
+        model: Quickshell.screens
+        Wallpaper {
+            screenIndex: Quickshell.screens.indexOf(modelData)
+        }
+    }
+
+    Variants {
+        model: Quickshell.screens
+        Frame {
+            primary: modelData.name === root.primaryName
+            onToggleGallery: root.galleryOpen = !root.galleryOpen
+        }
     }
 
     LazyLoader {
         active: root.galleryOpen
         Gallery {
             onVisibleChanged: if (!visible) root.galleryOpen = false
+        }
+    }
+
+    IpcHandler {
+        target: "frame"
+        function setMode(mode: string): void { Config.setFrameMode(mode) }
+        function mode(): string { return Config.frameMode }
+        function toggleAutohide(): void {
+            Config.setFrameMode(Config.frameMode === "full" ? Config.autohideMode : "full")
         }
     }
 
@@ -45,6 +70,7 @@ ShellRoot {
 
     IpcHandler {
         target: "theme"
+        // Temporary override; config.json uiScale wins again when it changes.
         function setScale(scale: real): void { Theme.uiScale = scale }
         function scale(): real { return Theme.uiScale }
     }

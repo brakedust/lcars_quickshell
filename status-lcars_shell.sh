@@ -27,6 +27,10 @@ for f in "$LCARS_CONFIG_DIR/config.json" "$LCARS_STATE_DIR" "$LCARS_CACHE_DIR"; 
   if [ -e "$f" ]; then ok "$f"; else bad "$f"; fi
 done
 
+n=$(ls "$LCARS_CACHE_DIR/wallpapers"/*.jpg 2>/dev/null | wc -l)
+if [ "$n" -gt 0 ]; then ok "$LCARS_CACHE_DIR/wallpapers ($n prescaled images)"; else bad "$LCARS_CACHE_DIR/wallpapers (run wallpapers/prescale.sh)"; fi
+[ -e "$LCARS_STATE_DIR/state.json" ] && info "state: $(tr -d ' \n' < "$LCARS_STATE_DIR/state.json")"
+
 head_ "Session entry"
 SESSION_FILE="$(installed_session_file)"
 if [ -n "$SESSION_FILE" ]; then ok "$SESSION_FILE"; else bad "lcars.desktop in ${SESSION_DIRS[*]}"; fi

@@ -335,6 +335,27 @@ Each design iteration gets a new `verNN/` folder (never overwrite an old one).
 
 ### Configuration file
 
+**Schema (decision, Phase 2)** — `$XDG_CONFIG_HOME/lcars/config.json`, read
+by `shell/services/Config.qml`; every key is optional (defaults below):
+
+```json
+{
+  "uiScale": 1.0,                       // multiplies every Theme metric
+  "primaryScreen": "",                  // output name, e.g. "DP-3"; "" = first screen
+  "screens": { "HDMI-A-1": { "wallpaper": "weic2207a" } },   // per-output pins
+  "wallpaper": { "mode": "rotate",      // rotate | fixed | starfield
+                 "intervalMin": 30, "fixed": "" },
+  "autohide": { "mode": "rails" },      // what AUTOHIDE switches to: rails | hidden
+  "terminal": { "heightRatio": 0.5 }    // Phase 6
+}
+```
+
+Shell-written state — `$XDG_STATE_HOME/lcars/state.json`:
+`{ "frameMode": "full" }` (full | rails | hidden; survives restarts).
+
+- Deferred: per-screen `uiScale` (needs a per-screen Theme instance; the
+  `Theme` singleton is global). Revisit when a second monitor is attached.
+
 - `~/.config/lcars/config.json` (user data, outside the repo), loaded with
   `FileView` + `JsonAdapter` (✅ S7: typed load, nested objects, live
   external edits, invalid JSON keeps last values) so edits apply live. Sketch:
@@ -672,6 +693,38 @@ Learned while building:
 - Report `KSplash` stage `desktop` once the shell is up (avoid 30 s splash).
 
 ### Phase 2 — Frame
+
+**Status (2026-11-26): ✅ done** — verified nested (1 and 2 outputs) and in
+a real LCARS login (frame, wallpaper, autohide all functional; splash < 1 s).
+- `services/Config.qml` (singleton): config + state files (schema above);
+  `Theme.uiScale` bound to `config.uiScale` in `shell.qml`.
+- `modules/Frame.qml` per screen (`Variants`): primary = top edge + left
+  column + bottom edge with elbows; others = top/bottom with pill caps.
+  Top/bottom are created before the left column so KWin fits the column
+  between their exclusive zones (confirmed visually).
+- `modules/FrameWindow.qml`: one layer-shell edge with the mode transition
+  (slide out → switch size/exclusive zone once → slide in).
+- `lcars/Rail.qml`, `modules/LeftRail.qml` (blue indicator → full),
+  `modules/LeftColumn.qml` (readout placeholders, ALERT, live AUTOHIDE),
+  `modules/SessionButton.qml` (two-step logout with progress).
+- `modules/Wallpaper.qml` per screen on `WlrLayer.Background`,
+  `ExclusionMode.Ignore`: image chosen by aspect fit, rotation by clock
+  (`floor(minutes / interval) + screenIndex`, so screens differ and no state
+  is needed), 1.5 s cross-fade, decode at screen size (`sourceSize`), CC BY
+  credit readout that follows the frame mode.
+- `shaders/starfield.frag` (+ committed `.qsb`, built by
+  `scripts/build-shaders.sh`): static procedural fallback.
+- `wallpapers/prescale.sh` (cover 3840×2160 → `~/.cache/lcars/wallpapers`,
+  ~8 s for all 10, run by the installer) and `wallpapers/fetch.sh`.
+- IPC: `frame setMode|mode|toggleAutohide`.
+
+Notes:
+- `qs ipc` only sees instances on its own Wayland display: for the nested
+  session use `WAYLAND_DISPLAY=wayland-lcars-dev qs ipc …`.
+- Hidden mode has no on-screen way back until hold-to-peek (Phase 7):
+  use the IPC (`frame setMode full`) for now.
+- Not yet: rounded hairline corners where the column meets the top/bottom
+  hairlines (they cross window boundaries); LCARS retract animation (Phase 7).
 - Config loading (`config.json`), `Theme` metrics × `uiScale`, per-screen overrides.
 - Primary screen: full frame (top bar + sidebar + bottom bar, elbows);
   other screens: top + bottom bars with pill caps. Exclusive zones reserve space.
