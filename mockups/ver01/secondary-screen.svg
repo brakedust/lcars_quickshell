@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2560" height="1080" viewBox="0 0 2560 1080">
+  <!-- LCARS (Picard style) secondary-screen mockup: 2560x1080 (21:9) @ uiScale 1
+       No left column: upper panel + split band on top, task row + bar on bottom, pill caps instead of elbows.
+       Same vertical metrics as the primary screen so maximized windows line up. -->
+  <style>
+    text { font-family: Antonio, 'Arial Narrow', sans-serif; font-weight: 500; }
+    .ink { fill: #000; font-weight: 600; }
+    .end { text-anchor: end; }
+    .mid { text-anchor: middle; }
+    .slate { fill: #9EA5BA; }
+    .coral { fill: #FF977B; }
+    .blue { fill: #37A6D1; }
+    .bluedim { fill: #1A374E; }
+    .dim { fill: #52596E; }
+    .box { fill: none; stroke: #52596E; stroke-width: 1.5; }
+    .hair { fill: none; stroke: #222835; stroke-width: 1.5; }
+  </style>
+  <defs>
+    <radialGradient id="ring" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#37A6D1" stop-opacity="0.18"/>
+      <stop offset="0.35" stop-color="#1A374E" stop-opacity="0.20"/>
+      <stop offset="0.55" stop-color="#FF977B" stop-opacity="0.22"/>
+      <stop offset="0.75" stop-color="#6E2014" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="2560" height="1080" fill="#000"/>
+
+  <!-- ===== Wallpaper stand-in (ultrawide image chosen for 21:9) ===== -->
+  <ellipse cx="1900" cy="560" rx="560" ry="420" fill="url(#ring)"/>
+  <ellipse cx="780" cy="560" rx="420" ry="380" fill="url(#ring)" opacity="0.6"/>
+  <g fill="#FFF" fill-opacity="0.55">
+    <circle cx="300" cy="220" r="1.1"/><circle cx="1240" cy="300" r="1"/><circle cx="2300" cy="200" r="1.3"/>
+    <circle cx="2450" cy="820" r="1"/><circle cx="1500" cy="880" r="1.2"/><circle cx="200" cy="760" r="1"/>
+    <circle cx="1100" cy="940" r="0.9"/><circle cx="2100" cy="930" r="1.1"/>
+  </g>
+  <text x="2540" y="976" class="end" fill="#6D748C" font-size="15">SOUTHERN RING NEBULA · NGC 3132 · NIRCAM + MIRI</text>
+  <text x="2540" y="994" class="end dim" font-size="12">IMAGE: NASA, ESA, CSA, STSCI, AND THE WEBB ERO PRODUCTION TEAM · CC BY 4.0</text>
+
+  <!-- mock application window -->
+  <rect x="420" y="170" width="1100" height="640" rx="6" fill="#0c0e13" stroke="#2a2f3a"/>
+  <rect x="420" y="170" width="1100" height="30" rx="6" fill="#161a22"/>
+  <text x="970" y="190" fill="#777" font-size="14" class="mid" style="font-family:sans-serif;font-weight:400">Quickshell — Mozilla Firefox</text>
+
+  <!-- ===== Upper panel ===== -->
+  <path d="M0,58 L2560,58" class="hair"/>
+  <text x="24" y="44" class="coral" font-size="40">17:23</text>
+  <text x="112" y="24" class="blue" font-size="15">WED 25 NOV 2026</text>
+  <text x="112" y="46" class="bluedim" font-size="13">STARDATE 80371.6</text>
+
+  <text x="1280" y="30" class="mid blue" font-size="20">QUICKSHELL — MOZILLA FIREFOX</text>
+  <text x="1280" y="48" class="mid bluedim" font-size="13">ACTIVE WINDOW · DESKTOP 03</text>
+
+  <text x="2536" y="24" class="end slate" font-size="15">DP-2 · 2560 × 1080</text>
+  <text x="2536" y="46" class="end bluedim" font-size="13">SCREEN 02 · SECONDARY</text>
+
+  <!-- ===== Split band with pill caps ===== -->
+  <path d="M7,64 L120,64 L120,78 L7,78 A7,7 0 0 1 7,64 Z" fill="#6D748C"/>
+  <rect x="126" y="64" width="102" height="14" fill="#D2D5DF"/>
+  <rect x="234" y="64" width="134" height="14" fill="#52596E"/>
+  <rect x="374" y="64" width="2146" height="14" fill="#9EA5BA"/>
+  <path d="M2526,64 L2553,64 A7,7 0 0 1 2553,78 L2526,78 Z" fill="#52596E"/>
+
+  <path d="M7,84 L120,84 L120,98 L7,98 A7,7 0 0 1 7,84 Z" fill="#6D748C"/>
+  <rect x="126" y="84" width="102" height="14" fill="#D2D5DF"/>
+  <rect x="234" y="84" width="134" height="14" fill="#52596E"/>
+  <rect x="380" y="87" width="10" height="8" fill="#D2D5DF"/>
+  <rect x="394" y="87" width="10" height="8" fill="#52596E"/>
+  <rect x="408" y="87" width="10" height="8" fill="#2F3749"/>
+  <rect x="544" y="84" width="1976" height="14" fill="#6D748C"/>
+  <path d="M2526,84 L2553,84 A7,7 0 0 1 2553,98 L2526,98 Z" fill="#52596E"/>
+  <rect x="126" y="102" width="102" height="2" fill="#52596E"/>
+  <rect x="374" y="102" width="164" height="2" fill="#9EA5BA"/>
+
+  <path d="M0,112 L2560,112" class="hair"/>
+  <path d="M0,1004 L2560,1004" class="hair"/>
+
+  <!-- ===== Bottom panel: this screen's tasks ===== -->
+  <path d="M20,1016 L120,1016 L120,1056 L20,1056 A20,20 0 0 1 20,1016 Z" fill="#6D748C"/>
+  <text x="112" y="1045" class="end ink" font-size="18">DP-2</text>
+  <rect x="134" y="1016" width="150" height="40" fill="#D2D5DF"/>
+  <text x="276" y="1045" class="end ink" font-size="19">FIREFOX</text>
+  <rect x="292" y="1016" width="150" height="40" class="box"/>
+  <text x="434" y="1045" class="end slate" font-size="19">MPV</text>
+  <rect x="2420" y="1016" width="120" height="40" class="box"/>
+  <text x="2532" y="1045" class="end slate" font-size="16">02-2560</text>
+
+  <path d="M7,1066 L120,1066 L120,1080 L7,1080 A7,7 0 0 1 7,1066 Z" fill="#6D748C"/>
+  <rect x="126" y="1066" width="102" height="14" fill="#D2D5DF"/>
+  <rect x="234" y="1066" width="134" height="14" fill="#52596E"/>
+  <rect x="374" y="1066" width="2146" height="14" fill="#9EA5BA"/>
+  <path d="M2526,1066 L2553,1066 A7,7 0 0 1 2553,1080 L2526,1080 Z" fill="#52596E"/>
+</svg>

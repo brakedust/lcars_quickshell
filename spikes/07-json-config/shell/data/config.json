@@ -1,0 +1,5 @@
+{
+  "uiScale": 1.0,
+  "primaryScreen": "DP-3",
+  "wallpaper": { "mode": "rotate", "intervalMin": 30 }
+}

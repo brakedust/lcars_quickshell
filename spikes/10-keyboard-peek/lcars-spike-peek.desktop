@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=LCARS Spike Peek
+Exec=qs ipc -p /home/brad/Projects/src/my_quickshell/spikes/10-keyboard-peek/shell call s10 peek
+NoDisplay=true
+X-KDE-Shortcuts=Meta+Ctrl+F10

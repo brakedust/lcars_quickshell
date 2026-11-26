@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <!-- LCARS auto-hide: HIDDEN mode, primary 1920x1080.
+       No frame surfaces mapped (except an invisible keyboard-less helper); exclusive zones 0.
+       Maximized windows fill the whole screen. -->
+  <style>
+    text { font-family: Antonio, 'Arial Narrow', sans-serif; font-weight: 500; }
+    .end { text-anchor: end; }
+    .mid { text-anchor: middle; }
+  </style>
+  <rect width="1920" height="1080" fill="#000"/>
+  <rect x="0" y="0" width="1920" height="1080" fill="#0c0e13"/>
+  <rect x="0" y="0" width="1920" height="30" fill="#161a22"/>
+  <text x="960" y="20" fill="#777" font-size="14" class="mid" style="font-family:sans-serif;font-weight:400">Konsole — ~/Projects/src/my_quickshell (maximized)</text>
+  <text x="20" y="60" fill="#6a6" font-size="15" style="font-family:monospace;font-weight:400">$ qs ipc -c lcars call frame setMode hidden</text>
+
+  <!-- annotation (not part of the UI) -->
+  <g fill="#37A6D1" fill-opacity="0.7" font-size="16">
+    <text x="1900" y="1040" class="end">HIDDEN MODE · EXCLUSIVE ZONES 0 · WINDOWS USE THE FULL SCREEN</text>
+    <text x="1900" y="1062" class="end">HOLD PEEK KEY → FULL FRAME SLIDES IN OVER WINDOWS (NO RESIZE) · RELEASE → SLIDES AWAY</text>
+  </g>
+</svg>

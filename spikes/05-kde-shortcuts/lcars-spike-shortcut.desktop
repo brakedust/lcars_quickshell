@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=LCARS Spike Shortcut
+Exec=/home/brad/Projects/src/my_quickshell/spikes/05-kde-shortcuts/fire.sh
+NoDisplay=true
+X-KDE-Shortcuts=Meta+Ctrl+F11
