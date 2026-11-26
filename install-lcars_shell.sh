@@ -126,8 +126,18 @@ note "nothing starts now — the unit's condition is only true in the LCARS sess
 # ---- 6 ------------------------------------------------------------------------
 step "Install global shortcut files"
 why "hidden .desktop files with X-KDE-Shortcuts register keys with kglobalaccel (spike S5)"
-if [ ${#SHORTCUT_FILES[@]} -eq 0 ]; then
-  result "SKIP — none yet (launcher and terminal shortcuts arrive in Phase 6)"
+note "templates live in session/; Exec runs 'qs ipc -c lcars call …', a no-op outside the LCARS session"
+changed=0
+for f in "${SHORTCUT_FILES[@]}"; do
+  put_file "$APPS_DIR/$f" < <(render "$REPO_DIR/session/$f" "QS=$QS_BIN")
+  [ "$PUT_CHANGED" = 1 ] && changed=1
+done
+if [ "$changed" = 1 ]; then
+  note "kbuildsycoca6 rebuilds the app cache; kglobalaccel picks up X-KDE-Shortcuts from it"
+  run kbuildsycoca6 || die "kbuildsycoca6 failed"
+  result "CHANGED"
+else
+  result "SKIP — already done"
 fi
 
 # ---- 7 ------------------------------------------------------------------------

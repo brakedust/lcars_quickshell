@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=LCARS Application Access
+Comment=Toggle the LCARS app launcher
+Exec=@QS@ ipc -c lcars call launcher toggle
+NoDisplay=true
+X-KDE-Shortcuts=Meta+Space

@@ -48,7 +48,6 @@ if [ -e "$DROPIN_FILE" ]; then ok "$DROPIN_FILE"; else bad "$DROPIN_FILE"; fi
 info "plasmashell: $(systemctl --user show plasma-plasmashell.service -p ActiveState --value) / condition $(systemctl --user show plasma-plasmashell.service -p ConditionResult --value)"
 
 head_ "Shortcuts"
-if [ ${#SHORTCUT_FILES[@]} -eq 0 ]; then info "none defined yet (Phase 6)"; fi
 for f in "${SHORTCUT_FILES[@]}"; do
   if [ -e "$APPS_DIR/$f" ]; then ok "$APPS_DIR/$f"; else bad "$APPS_DIR/$f"; fi
 done

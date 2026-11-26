@@ -17,6 +17,7 @@ ShellRoot {
         const names = Quickshell.screens.map(s => s.name)
         return names.includes(Config.primaryScreen) ? Config.primaryScreen : (names[0] ?? "")
     }
+    readonly property ShellScreen primaryScreen: Quickshell.screens.find(s => s.name === primaryName) ?? null
 
     // config.json uiScale drives every Theme metric (re-applied when it changes).
     Binding { target: Theme; property: "uiScale"; value: Config.uiScale }
@@ -47,9 +48,10 @@ ShellRoot {
     }
 
     // Also instantiates the Notifications singleton (the D-Bus server).
-    NotificationPopups {
-        screen: Quickshell.screens.find(s => s.name === root.primaryName) ?? null
-    }
+    NotificationPopups { screen: root.primaryScreen }
+
+    Launcher { screen: root.primaryScreen }
+    Switcher { screen: root.primaryScreen }
 
     IpcHandler {
         target: "frame"
@@ -65,6 +67,22 @@ ShellRoot {
         function toggle(): void { root.galleryOpen = !root.galleryOpen }
         function open(): void { root.galleryOpen = true }
         function close(): void { root.galleryOpen = false }
+    }
+
+    // Meta+Space (session/lcars-launcher.desktop) and the ACCESS elbow.
+    IpcHandler {
+        target: "launcher"
+        function toggle(): void { Overlays.setLauncher(!Overlays.launcherOpen) }
+        function open(): void { Overlays.setLauncher(true) }
+        function close(): void { Overlays.setLauncher(false) }
+    }
+
+    // Meta+X (session/lcars-switcher.desktop).
+    IpcHandler {
+        target: "switcher"
+        function toggle(): void { Overlays.setSwitcher(!Overlays.switcherOpen) }
+        function open(): void { Overlays.setSwitcher(true) }
+        function close(): void { Overlays.setSwitcher(false) }
     }
 
     // Dev fallback: live reload occasionally misses an edit (seen in S6 and Phase 1).

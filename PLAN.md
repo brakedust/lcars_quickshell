@@ -26,7 +26,7 @@ Last updated: 2026-11-26.
 | Phase 2 — Frame (per-screen frame, wallpapers, config/state, auto-hide modes) | ✅ done | `9da1fb0` | *Phases → Phase 2* |
 | Phase 3 — Clock / stardate (top-left elbow) | ✅ done | `b9b4578` | *Phases → Phase 3* |
 | Notifications (minimal) — pulled forward from Phase 6 | ✅ done | `ff80a1c` | *Phases → Notifications (minimal)* |
-| Phase 6a — App launcher + window switcher | ▶ **next** | — | *Phases → Phase 6* |
+| Phase 6a — App launcher + window switcher + task row | ▶ built, awaiting your test | — | *Phases → Phase 6* |
 | Phase 4 — System readouts | ⏸ deferred | — | after the launcher/switcher |
 | Phase 5 — Media / audio | ⬜ todo | — | |
 | Phase 6b — Drop-down terminal (tmux) | ⬜ todo | — | |
@@ -206,11 +206,17 @@ convention Konsole/Spectacle use for their default shortcuts).
 # ~/.local/share/applications/lcars-launcher.desktop
 [Desktop Entry]
 Type=Application
-Name=LCARS Launcher
-Exec=qs ipc -c lcars call launcher toggle
+Name=LCARS Application Access
+Exec=/usr/bin/qs ipc -c lcars call launcher toggle
 NoDisplay=true
-X-KDE-Shortcuts=Meta+Space               # key TBD
+X-KDE-Shortcuts=Meta+Space
 ```
+
+Templates: `session/lcars-launcher.desktop` (Meta+Space) and
+`session/lcars-switcher.desktop` (Meta+X); the installer renders `@QS@`,
+installs them and runs `kbuildsycoca6`. Check registration without touching
+`kglobalshortcutsrc` (defaults live in kglobalaccel's memory):
+`busctl --user --auto-start=no call org.kde.kglobalaccel /component/lcars_launcher_desktop org.kde.kglobalaccel.Component allShortcutInfos`.
 
 - Handled in the shell by an `IpcHandler { target: "launcher" }`.
 - Also active in the normal Plasma session (no-op without a running `lcars`
@@ -825,7 +831,9 @@ must own `org.freedesktop.Notifications` from the start.**
 
 ### Phase 6 — Notifications, app launcher, drop-down terminal
 
-**Status (2026-11-26):** split into 6a launcher + switcher (▶ next),
+**Status (2026-11-26):** 6a launcher + switcher + task row ▶ built and
+checked live (screenshots, IPC, kglobalaccel invoke), awaiting your hands-on
+test. Split: 6a launcher + switcher,
 6b drop-down terminal (⬜), 6c full notifications (⬜; minimal server ✅
 pulled forward). Launcher/switcher decisions: launcher fills the
 application area inside the frame (not a centered overlay), with the
@@ -834,6 +842,38 @@ LCARS switcher overlay with its own shortcut (KWin Alt+Tab stays); launcher
 shortcut `Meta+Space` (unbound in kglobalshortcutsrc). Apps launch via
 `kioclient exec <desktop file>` → own `app-<id>@<uuid>.service` (verified),
 so they survive shell restarts.
+
+**6a as built:**
+- `services/Apps.qml` — catalogue (`DesktopEntries.applications`, `noDisplay`
+  filtered, de-duplicated), 11 LCARS groups from freedesktop main categories
+  (empty groups hidden), per-term fuzzy score (name prefix 100 · word prefix
+  80 · substring 60 · generic name/keywords 40 · id 30 · comment 15 ·
+  subsequence 8; every term must match), launch via
+  `sh -c '… kioclient exec <resolved .desktop path>'` (the `applications:`
+  URL form hangs, and so does `kstart --application`).
+- `modules/Launcher.qml` — fills the work area (`exclusiveZone 0`),
+  `keyboardFocus: Exclusive` while open; keys: type · ↑↓ PgUp/PgDn · Tab /
+  Shift+Tab category · Enter launch · Esc close. Toggles: Meta+Space, IPC
+  `launcher toggle|open|close`, clicking the ACCESS elbow (turns white while
+  open).
+- `modules/Switcher.qml` — Meta+X / IPC `switcher …`: windows on the current
+  desktop, most recently used first (`SortLastActivated`), as cards; type to
+  filter, arrows/Tab move, Enter activate, Shift+Del or middle click close.
+  Starts on the *previous* window like Alt+Tab. No left column: a thin
+  elbow + strip (`OverlayHeader.columnWidth: Theme.stripWidth`), key legend
+  in the filter caption, desktop name in the subtitle. Opening it takes keyboard
+  focus, which deactivates the window below — so the active one is recorded
+  at open time.
+- `modules/TaskRow.qml` — bottom-edge buttons per screen (`filterByScreen`,
+  current desktop), click activates / minimizes the active one, middle click
+  closes. Replaces the KONSOLE test button.
+- `modules/OverlayHeader.qml` — shared elbow + bar + title + counter header.
+- `services/Overlays.qml` — launcher/switcher open state (mutually exclusive).
+- Lessons: `TasksModel` roles are capitalised (`AppName`, `IsActive`) and
+  QML forbids upper-case property names, so delegates use
+  `required property var model` + `model.AppName`. `AppId` is the desktop
+  id → `DesktopEntries.byId()` for icons. `DesktopEntries` fills
+  asynchronously; bindings over `.values` update when it does.
 - `NotificationServer` with LCARS popups and a history panel.
 - App launcher overlay over `DesktopEntries` with fuzzy search, toggled via
   the launcher shortcut (see *Launcher shortcut*). Quickshell's

@@ -1,5 +1,4 @@
 import Quickshell
-import Quickshell.Io
 import QtQuick
 import QtQuick.Layouts
 import qs.lcars
@@ -13,8 +12,6 @@ Scope {
     required property ShellScreen modelData
     property bool primary: false
     signal toggleGallery
-
-    Process { id: konsole; command: ["konsole"] }
 
     // Top and bottom are declared before the left column so their exclusive
     // zones are applied first and the column fits between them.
@@ -95,11 +92,14 @@ Scope {
             FrameEdge {
                 edge: "bottom"
                 elbow: frame.primary
-                elbowLabel: "ACCESS"     // launcher entry point (Phase 6)
+                elbowLabel: "ACCESS"
+                elbowInteractive: true
+                elbowColor: Overlays.launcherOpen ? Theme.slate100
+                          : elbowHovered ? Theme.slate300 : Theme.slate500
+                onElbowClicked: Overlays.setLauncher(!Overlays.launcherOpen)
                 leadLabel: frame.modelData.name
 
-                Button { visible: frame.primary; label: "KONSOLE"; onClicked: konsole.startDetached() }
-                Item { Layout.fillWidth: true }
+                TaskRow { screen: frame.modelData }
             }
         }
         railContent: Component { Rail { edge: "bottom"; elbow: frame.primary } }

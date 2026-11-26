@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=LCARS Window Switcher
+Comment=Toggle the LCARS window switcher
+Exec=@QS@ ipc -c lcars call switcher toggle
+NoDisplay=true
+X-KDE-Shortcuts=Meta+X

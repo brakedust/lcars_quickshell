@@ -23,6 +23,10 @@ Item {
     property string leadLabel: ""                // pill-cap label when elbow is false
     property var segments: bar.standard
     property bool hairline: true
+    property bool elbowInteractive: false         // emits elbowClicked, hover cursor
+    readonly property bool elbowHovered: elbowArea.containsMouse
+
+    signal elbowClicked
 
     default property alias content: row.data
 
@@ -43,6 +47,15 @@ Item {
         Loader { anchors.right: parent.right; sourceComponent: root.elbowExtra }
         height: root.height
         width: implicitWidth
+
+        MouseArea {
+            id: elbowArea
+            anchors.fill: parent
+            enabled: root.elbowInteractive
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: root.elbowClicked()
+        }
     }
 
     Bar {
