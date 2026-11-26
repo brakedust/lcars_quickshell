@@ -1,0 +1,148 @@
+
+===== When / where =====
+Thu Nov 26 10:52:39 AM EST 2026
+label: plasma
+
+===== S1 — session files on disk =====
+$ ls -la /usr/local/share/wayland-sessions/ /usr/share/wayland-sessions/
+/usr/local/share/wayland-sessions/:
+total 4
+drwxr-xr-x. 1 root root  38 Nov 26 10:45 .
+drwxr-xr-x. 1 root root  70 Nov 26 10:45 ..
+-rw-r--r--. 1 root root 268 Nov 26 10:45 lcars-spike.desktop
+
+/usr/share/wayland-sessions/:
+total 4
+drwxr-xr-x. 1 root root   28 Nov 25 16:00 .
+drwxr-xr-x. 1 root root 6270 Nov 25 16:01 ..
+-rw-r--r--. 1 root root 3392 Nov 11 19:00 plasma.desktop
+
+$ loginctl show-session 12 -p Desktop -p Type -p Service -p State
+Service=plasmalogin
+Desktop=KDE
+Type=wayland
+State=active
+
+
+===== S2 — DESKTOP_SESSION (this process, systemd user manager, ksmserver) =====
+this process: DESKTOP_SESSION=/usr/share/wayland-sessions/plasma.desktop
+this process: XDG_SESSION_DESKTOP=KDE XDG_CURRENT_DESKTOP=KDE
+this process: WAYLAND_DISPLAY=wayland-1
+
+$ sh -c systemctl --user show-environment | grep -E '^(DESKTOP_SESSION|XDG_SESSION_DESKTOP|XDG_CURRENT_DESKTOP|WAYLAND_DISPLAY)='
+DESKTOP_SESSION=/usr/share/wayland-sessions/plasma.desktop
+WAYLAND_DISPLAY=wayland-1
+XDG_CURRENT_DESKTOP=KDE
+XDG_SESSION_DESKTOP=KDE
+
+ksmserver pid 43464 environment:
+  DESKTOP_SESSION=/usr/share/wayland-sessions/plasma.desktop
+  XDG_SESSION_DESKTOP=KDE
+
+===== S3 — plasmashell =====
+$ sh -c systemctl --user cat plasma-plasmashell.service | grep -E '^#|^Condition'
+# /usr/lib/systemd/user/plasma-plasmashell.service
+# /usr/lib/systemd/user/service.d/10-timeout-abort.conf
+# This file is part of the systemd package.
+# See https://fedoraproject.org/wiki/Changes/Shorter_Shutdown_Timer.
+#
+# To facilitate debugging when a service fails to stop cleanly,
+# TimeoutStopFailureMode=abort is set to "crash" services that fail to stop in
+# the time allotted. This will cause the service to be terminated with SIGABRT
+# and a coredump to be generated.
+#
+# To undo this configuration change, create a mask file:
+#   sudo mkdir -p /etc/systemd/user/service.d
+#   sudo ln -sv /dev/null /etc/systemd/user/service.d/10-timeout-abort.conf
+# /home/brad/.config/systemd/user/plasma-plasmashell.service.d/lcars-spike.conf
+# Installed by spikes/01-04-session/setup.sh — removed by teardown.sh
+ConditionEnvironment=!DESKTOP_SESSION=/usr/local/share/wayland-sessions/lcars-spike.desktop
+
+$ systemctl --user show plasma-plasmashell.service -p ActiveState -p SubState -p ConditionResult -p ConditionTimestamp
+ActiveState=active
+SubState=running
+ConditionResult=yes
+ConditionTimestamp=Thu 2026-11-26 10:50:35 EST
+
+$ sh -c pgrep -a -u brad plasmashell || echo 'plasmashell not running'
+43487 /usr/bin/plasmashell --no-respawn
+
+
+===== S4 — lcars-spike.service =====
+$ systemctl --user show lcars-spike.service -p ActiveState -p SubState -p ConditionResult -p NRestarts -p ExecMainStartTimestamp -p MainPID
+ActiveState=inactive
+SubState=dead
+ConditionResult=no
+MainPID=0
+NRestarts=0
+ExecMainStartTimestamp=
+
+$ systemd-analyze --user critical-chain lcars-spike.service
+The time when unit became active or started is printed after the "@" character.
+The time the unit took to start is printed after the "+" character.
+
+└─basic.target @89ms
+  └─dbus-broker.service @95ms +5ms
+    └─session.slice @94ms
+      └─-.slice @62ms
+
+$ systemctl --user show plasma-core.target plasma-workspace.target -p Id -p ActiveEnterTimestamp
+Id=plasma-core.target
+ActiveEnterTimestamp=Thu 2026-11-26 10:50:35 EST
+
+Id=plasma-workspace.target
+ActiveEnterTimestamp=Thu 2026-11-26 10:50:36 EST
+
+$ sh -c journalctl --user -b -u lcars-spike.service --no-pager | tail -15
+Nov 26 10:49:30 brad-desktop systemd[41412]: Started lcars-spike.service - LCARS spike hello bar (Phase 0 S1–S4).
+Nov 26 10:49:30 brad-desktop qs[41707]:   INFO: Launching config: "/home/brad/Projects/src/my_quickshell/spikes/01-04-session/shell/shell.qml"
+Nov 26 10:49:30 brad-desktop qs[41707]:   INFO: Shell ID: "8dfbb1409e7614b0f45cf25140e62b36" Path ID "8dfbb1409e7614b0f45cf25140e62b36"
+Nov 26 10:49:30 brad-desktop qs[41707]:   INFO: Saving logs to "/run/user/1000/quickshell/by-id/j6wia94pt/log.qslog"
+Nov 26 10:49:30 brad-desktop qs[41707]:   INFO: Configuration Loaded
+Nov 26 10:49:31 brad-desktop qs[41707]:   WARN qt.qpa.services: Failed to register with host portal QDBusError("org.freedesktop.portal.Error.Failed", "Could not register app ID: Connection already associated with an application ID")
+Nov 26 10:50:06 brad-desktop qs[41707]:   INFO qml: S1-4 check.sh exited 0
+Nov 26 10:50:22 brad-desktop systemd[41412]: Stopping lcars-spike.service - LCARS spike hello bar (Phase 0 S1–S4)...
+Nov 26 10:50:23 brad-desktop systemd[41412]: Stopped lcars-spike.service - LCARS spike hello bar (Phase 0 S1–S4).
+Nov 26 10:50:35 brad-desktop systemd[43190]: lcars-spike.service - LCARS spike hello bar (Phase 0 S1–S4) skipped, unmet condition check ConditionEnvironment=DESKTOP_SESSION=/usr/local/share/wayland-sessions/lcars-spike.desktop
+
+$ qs list --all
+No running instances.
+
+
+===== Bonus — what's missing without plasmashell =====
+D-Bus names (owned = present):
+  owned       org.kde.plasmashell
+  owned       org.freedesktop.Notifications
+  owned       org.kde.StatusNotifierWatcher
+  activatable org.kde.krunner
+  activatable org.kde.KSplash
+  owned       org.kde.kglobalaccel
+  owned       org.kde.KWin
+  activatable org.kde.Shutdown
+  owned       org.kde.ksmserver
+  owned       org.kde.polkit-kde-authentication-agent-1
+  present     org.kde.plasmashell /org/kde/osdService (OSD)
+
+$ sh -c pgrep -a -u brad ksplashqml || echo 'ksplashqml not running'
+ksplashqml not running
+
+$ sh -c systemctl --user show plasma-ksplash.service -p ActiveState -p ExecMainStartTimestamp -p ExecMainExitTimestamp
+ActiveState=inactive
+ExecMainStartTimestamp=
+ExecMainExitTimestamp=
+
+$ sh -c journalctl --user -b --no-pager | grep -iE 'ksplash|splash' | tail -10
+Nov 26 10:49:31 brad-desktop ksplashqml[41684]: Failed to register with host portal QDBusError("org.freedesktop.portal.Error.Failed", "Could not register app ID: Connection already associated with an application ID")
+Nov 26 10:50:00 brad-desktop systemd[41412]: Finished plasma-ksplash.service - Splash screen shown during boot.
+Nov 26 10:50:00 brad-desktop systemd[41412]: plasma-ksplash.service: Consumed 1.124s CPU time over 30.979s wall clock time, 39.1M memory peak.
+Nov 26 10:50:35 brad-desktop systemd[43190]: Started dbus-:1.2-org.kde.KSplash@0.service.
+Nov 26 10:50:35 brad-desktop systemd[43190]: Starting plasma-ksplash.service - Splash screen shown during boot...
+Nov 26 10:50:36 brad-desktop ksplashqml[43465]: Failed to register with host portal QDBusError("org.freedesktop.portal.Error.Failed", "Could not register app ID: Connection already associated with an application ID")
+Nov 26 10:50:36 brad-desktop systemd[43190]: Finished plasma-ksplash.service - Splash screen shown during boot.
+Nov 26 10:50:36 brad-desktop systemd[43190]: Started dbus-:1.2-org.kde.KSplash@1.service.
+Nov 26 10:51:36 brad-desktop systemd[43190]: dbus-:1.2-org.kde.KSplash@1.service: Main process exited, code=exited, status=1/FAILURE
+Nov 26 10:51:36 brad-desktop systemd[43190]: dbus-:1.2-org.kde.KSplash@1.service: Failed with result 'exit-code'.
+
+$ sh -c systemctl --user --failed --no-pager --no-legend
+● app-imsettings\x2dstart@autostart.service loaded failed failed Input Method starter
+

@@ -1,0 +1,32 @@
+# --- Editors / OS ---
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.directory
+.DS_Store
+
+# --- Quickshell / QML tooling ---
+# Created empty to enable qmlls; Quickshell fills it with machine-specific paths.
+.qmlls.ini
+# Qt/QML caches
+*.qmlc
+*.jsc
+.qmlcache/
+
+# --- Runtime data written by the shell or spikes (real copies live in ~/.local/state/lcars) ---
+state.json
+*.log
+*.qslog
+
+# --- Wallpapers ---
+# Full-resolution originals re-downloaded by wallpapers/fetch.sh (the repo keeps ≤ 6 MB copies)
+wallpapers/originals/
+# Screen-sized cache if generated inside the repo (normally ~/.cache/lcars/wallpapers)
+wallpapers/cache/
+
+# --- Scratch ---
+tmp/
+*.tmp
+__pycache__/

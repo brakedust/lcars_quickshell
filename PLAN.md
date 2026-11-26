@@ -34,11 +34,13 @@ polkit agent, KScreen) and swap only the shell layer.
 Observed: `systemctl --user show-environment` contains
 `DESKTOP_SESSION=/usr/share/wayland-sessions/plasma.desktop`. If the login
 manager/startplasma refreshes this on every login, units can tell which session
-is running without a custom flag. **(verify** which component imports it, and
-that it updates when switching sessions — fallback: a wrapper `Exec` that sets
-`LCARS_SESSION=1`**)**
+is running without a custom flag. ✅ S1–S4: set from the chosen session
+file's path in the process, the systemd user manager and ksmserver, and it
+switches on every login (the user manager restarts per login). No wrapper
+needed.
 
 1. **Session entry** — `/usr/local/share/wayland-sessions/lcars.desktop`
+   (✅ S1: Plasma Login Manager lists `/usr/local/share` sessions)
    ```ini
    [Desktop Entry]
    Exec=/usr/libexec/plasma-dbus-run-session-if-needed /usr/bin/startplasma-wayland
@@ -63,7 +65,7 @@ that it updates when switching sessions — fallback: a wrapper `Exec` that sets
    [Unit]
    Description=LCARS Quickshell
    PartOf=graphical-session.target
-   After=plasma-workspace.target          # (verify exact ordering target)
+   After=plasma-ksmserver.service         # same slot as plasmashell (✅ S4)
    ConditionEnvironment=DESKTOP_SESSION=/usr/local/share/wayland-sessions/lcars.desktop
 
    [Service]
@@ -71,7 +73,7 @@ that it updates when switching sessions — fallback: a wrapper `Exec` that sets
    Restart=on-failure
 
    [Install]
-   WantedBy=plasma-workspace.target
+   WantedBy=plasma-core.target
    ```
    - No `-d`: systemd owns the process (`Type=simple`).
    - Inherits `WAYLAND_DISPLAY` etc. because `startplasma-wayland` imports the
@@ -83,7 +85,11 @@ that it updates when switching sessions — fallback: a wrapper `Exec` that sets
 ### Scripts (repo root)
 
 All three: idempotent, `--dry-run` prints every action without doing it,
-`sudo -A` only for the system-level step, clear summary at the end.
+sudo only for the system-level step, clear summary at the end.
+`sudo -A` only when `SUDO_ASKPASS` is set (e.g. when an agent/GUI runs the
+script); otherwise plain `sudo`, which prompts in the terminal — `sudo -A`
+without an askpass helper fails with "no askpass program specified"
+(found in the S1–S4 spike).
 
 **Descriptive output (decision):** the scripts narrate what they do and why,
 since this is a learning exercise.
@@ -110,7 +116,7 @@ Example:
 ```
 
 **`install-lcars_shell.sh`**
-1. Preflight: `quickshell`, `qmltermwidget`, `plasma-workspace`
+1. Preflight: `quickshell`, `qmltermwidget`, `tmux`, `plasma-workspace`
    (`org.kde.taskmanager`), ImageMagick (`magick`), Antonio font. Missing
    packages → list them and **offer** `sudo dnf install …` (ask first).
 2. User level (no root):
@@ -126,9 +132,8 @@ Example:
    **`/usr/local/share/wayland-sessions/`** (admin-owned, not
    package-managed). The *actual* installed path is written into the
    `ConditionEnvironment=DESKTOP_SESSION=…` lines, since that variable holds
-   the session file's path. **(verify** Plasma Login Manager scans
-   `/usr/local/share` — it's SDDM-derived and SDDM's default does; fallback
-   `/usr/share/wayland-sessions`**)**
+   the session file's path. ✅ S1: Plasma Login Manager scans
+   `/usr/local/share/wayland-sessions`.
 
 **`remove-lcars_shell.sh`**
 - Reverse of install: disable + remove the unit and the plasmashell
@@ -190,13 +195,20 @@ X-KDE-Shortcuts=Meta+Space               # key TBD
   `kbuildsycoca6`, then re-add + `kbuildsycoca6`. Keep `Exec` free of
   `.desktop` escapes (`\"` is invalid).
 
+### Splash screen (found in S1–S4)
+
+Without plasmashell, ksplash waits ~30 s for the "desktop" stage before
+giving up. The shell must call `org.kde.KSplash.setStage("desktop")` on
+`/KSplash` once its frame is shown (only if `org.kde.KSplash` is already
+owned, to avoid activating it), or the session disables the splash. Phase 1.
+
 ### Things plasmashell provides that we must replace
 
 | plasmashell feature        | LCARS replacement (phase)                        |
 |----------------------------|--------------------------------------------------|
 | Panels / task manager      | Frame + task list (2, 7)                         |
 | Wallpaper / desktop layer  | Background `PanelWindow` (2)                     |
-| Notifications server       | `NotificationServer` + LCARS popups (6)          |
+| Notifications server       | `NotificationServer` + LCARS popups (6) — until then nothing serves notifications (activation file only waits for plasmashell, S1–S4) |
 | Kickoff / KRunner launcher | LCARS app launcher (`DesktopEntries`) (6)        |
 | System tray / StatusNotifier | `SystemTray` (7)                               |
 | OSDs (volume/brightness)   | LCARS OSD (5)                                    |
@@ -356,17 +368,22 @@ Space-telescope imagery with licenses that allow use with credit.
 | [heic1501a](https://esahubble.org/images/heic1501a/) | Pillars of Creation, visible (Hubble) | 6780×7071 | portrait-ish | NASA, ESA/Hubble and the Hubble Heritage Team |
 | [weic2216b](https://esawebb.org/images/weic2216b/) | Pillars of Creation, full view (Webb) | 8423×14589 | portrait | NASA, ESA, CSA, STScI; J. DePasquale, A. Koekemoer, A. Pagan (STScI) |
 
-**Downloaded** (2026-11-25): all 10 full-resolution JPEGs (~190 MB) are in
-`./wallpapers/<id>.jpg`, with `wallpapers/wallpapers.json` holding title,
-short title (for the credit readout), credit, source URL, size and shape.
+**Downloaded** (2026-11-25) and **shrunk to ≤ 6 MB each** (54 MB total):
+`./wallpapers/<id>.jpg`, long side capped at 7680 px, JPEG quality 80–90
+(only as low as needed), metadata incl. embedded credit kept; the three files
+already under 6 MB untouched. Every image still covers 4K (≥ 3840 px on the
+short side for landscape crops, ≥ 4434 px wide for portrait).
+`wallpapers/wallpapers.json` holds title, short title (credit readout),
+credit, source URL, `size` (repo copy) and `originalSize`.
 
 ### Handling
 
-- **Storage (decision):** originals live in the repo at `./wallpapers/`
-  with the `wallpapers.json` manifest. They're large (4–40 MB each, up to
-  14575 px) — if the repo goes into git, use Git LFS or `.gitignore` the
-  JPEGs and keep `fetch.sh` + manifest.
-- **Pre-scaling:** decoding a 14575×8441 JPEG costs ~490 MB of RAM, so a
+- **Storage (decision):** downscaled copies (≤ 6 MB each, 54 MB total)
+  live in the repo at `./wallpapers/` with the `wallpapers.json` manifest,
+  small enough to commit to git directly. Full-resolution originals can be
+  re-fetched from the archive pages (`fetch.sh`).
+- **Pre-scaling:** decoding even a repo copy (7680×7363) costs ~220 MB of
+  RAM (4 bytes/pixel), so a
   script makes screen-sized copies (≤ 3840 wide; ultrawide/portrait
   variants as needed) with ImageMagick into a cache dir
   (`~/.cache/lcars/wallpapers/`); the shell loads only those. Qt's
@@ -504,14 +521,14 @@ A terminal that slides down from under the top row, LCARS-framed, with the
     `Ctrl+Shift+I`.
   - `` Meta+` `` was considered and rejected: KWin uses it as the secondary
     shortcut of "Walk Through Windows of Current Application".
-- **Shell:** `$SHELL` (login shell from the environment).
+- **Shell:** `$SHELL` (login shell from the environment), run inside tmux.
 - **Height:** 50% of the primary screen's height by default (configurable,
   `terminal.heightRatio` in `config.json`).
 - **Tabs: in v1.** New / close / select / rename; keyboard: `Ctrl+Shift+T`
   new, `Ctrl+Shift+W` close, `Ctrl+PgUp/PgDn` switch (inside the terminal
   window, handled by QML `Shortcut`s while it has focus). Tab label =
-  index + `foregroundProcessName` while `hasActiveProcess` (✅ S9), else
-  the shell name.
+  index + session `title` (tmux `set-titles`, e.g. `htop · my_quickshell`;
+  ✅ S16 — `foregroundProcessName` only shows `tmux: client` under tmux).
 
 ### Design
 
@@ -535,18 +552,42 @@ A terminal that slides down from under the top row, LCARS-framed, with the
 - **Toggle:** TERMINAL button in the top row, plus a global shortcut via the
   same `.desktop` + `X-KDE-Shortcuts` mechanism →
   `qs ipc -c lcars call terminal toggle` (`IpcHandler { target: "terminal" }`).
-- **Tabs:** several terminal items in a `StackLayout`; the tab row in the
-  bottom frame selects them (`+ NEW`, `SPLIT`/`PIN` later).
-- **Sessions survive hiding** (hiding only unmaps the window; the pty keeps
-  running).
+- **Tabs:** several terminal items in a `StackLayout`, each attached to its
+  own tmux session (see *Session persistence*); the tab row in the bottom
+  frame selects them (`+ NEW`, `SPLIT`/`PIN` later).
+- **Sessions survive hiding** (hiding only unmaps the window) **and reloads /
+  shell restarts** (tmux keeps them).
 
-### Learning note: live reload vs. long-lived processes
+### Session persistence: tmux (decision, 2026-11-26)
 
-Quickshell's live reload rebuilds the QML tree — which would kill every
-terminal pty on each save. Options: (a) accept it while developing;
-(b) run the terminal as a **separate config/instance** (`qs -c lcars-term`,
-its own unit) so reloading the main shell leaves terminals alone;
-(c) explore Quickshell's reload-persistence helpers. Leaning (b). **(verify)**
+Quickshell's live reload rebuilds the QML tree, which would kill every
+terminal pty on each save (and on any shell crash/restart).
+
+**Decision:** keep **one** Quickshell config; each terminal tab runs
+`tmux new-session -A -s lcars-<n>` (attach-or-create) instead of `$SHELL`
+directly. The shell processes live in the tmux server, so a reload/crash
+only drops the *viewer*; the tab reattaches on reload. tmux 3.8 is installed.
+
+- tmux runs `$SHELL` inside it (its `default-shell`).
+- **One tmux session per tab**, named `lcars-1`, `lcars-2`, … Our LCARS tab
+  row is the UI; on startup the shell rebuilds tabs from
+  `tmux list-sessions -F '#S'` filtered to `lcars-*`. Closing a tab =
+  `tmux kill-session -t lcars-<n>`.
+- Dedicated tmux config so tmux stays invisible and doesn't fight our UI:
+  `tmux -L lcars -f <repo>/shell/terminal/tmux.conf` — separate server
+  socket (`-L lcars`, doesn't touch your own tmux), `status off`,
+  `mouse on`, `escape-time 0`, `default-terminal "tmux-256color"`,
+  `set-titles on` (so `foregroundProcessName`/title still label the tab),
+  and the prefix key left alone.
+- Bonus: sessions can be attached from any other terminal
+  (`tmux -L lcars attach -t lcars-1`) and survive restarting the shell.
+- Rejected: separate `lcars-term` Quickshell config — second process
+  (~50–100 MB), shared-code/import problems, frame↔terminal IPC both ways,
+  extra unit and script work, and editing the terminal code still kills
+  its sessions.
+- ✅ Verified in S16: survives reload and full shell exit; colors, resize,
+  mouse scrollback OK. Tab label must come from the session `title`
+  (`foregroundProcessName` only ever shows `tmux: client`).
 
 ## Component library (`shell/lcars/`)
 
@@ -573,6 +614,7 @@ its own unit) so reloading the main shell leaves terminals alone;
 - Dev gallery window showing every component.
 - Session files + `install-`/`remove-`/`status-lcars_shell.sh`; LCARS
   session installed.
+- Report `KSplash` stage `desktop` once the shell is up (avoid 30 s splash).
 
 ### Phase 2 — Frame
 - Config loading (`config.json`), `Theme` metrics × `uiScale`, per-screen overrides.
@@ -607,9 +649,10 @@ its own unit) so reloading the main shell leaves terminals alone;
 - App launcher overlay over `DesktopEntries` with fuzzy search, toggled via
   the launcher shortcut (see *Launcher shortcut*). Quickshell's
   `GlobalShortcut` is Hyprland-only, hence the `qs ipc` route on KWin.
-- Drop-down terminal via `qmltermwidget` (dependency: `dnf install
-  qmltermwidget`), LCARS color scheme, slide animation, tabs, `F12`
-  toggle, 50% height, `$SHELL`.
+- Drop-down terminal via `qmltermwidget` + tmux (dependencies:
+  `qmltermwidget`, `tmux`), LCARS color scheme, slide animation, tabs as
+  tmux sessions on a private `-L lcars` server, `F12` toggle, 50% height,
+  `$SHELL`.
 
 ### Phase 7 — Desktop completeness
 - Task list + active window + desktops keypad via `org.kde.taskmanager`
@@ -623,6 +666,7 @@ its own unit) so reloading the main shell leaves terminals alone;
 ```
 my_quickshell/
 ├── PLAN.md
+├── .gitignore
 ├── install-lcars_shell.sh
 ├── remove-lcars_shell.sh
 ├── status-lcars_shell.sh
@@ -633,9 +677,9 @@ my_quickshell/
 │   └── ver03/          # current
 ├── spikes/             # Phase 0 experiments, one folder each + README result
 ├── wallpapers/
-│   ├── *.jpg           # full-resolution originals (downloaded)
+│   ├── *.jpg           # downscaled copies, ≤ 6 MB each (originals: see manifest)
 │   ├── wallpapers.json # manifest: id, title, shortTitle, credit, source, size, shape
-│   ├── fetch.sh        # re-download originals from the manifest
+│   ├── fetch.sh        # re-download full-resolution originals from the manifest
 │   └── prescale.sh     # screen-sized copies into ~/.cache/lcars/wallpapers
 ├── shell/
 │   ├── shell.qml
@@ -658,32 +702,40 @@ build on it. Each spike lives in `spikes/NN-name/` with a `README.md`
 recording: question, how we tested, result, decision. Spikes are kept as
 learning notes; nothing in them is imported by the real shell.
 
+**Status (2026-11-26):** ✅ **all Phase 0 spikes executed** — S5–S15
+(2026-11-25; 10 passed, S14 with a workaround) and the session spike S1–S4
+(2026-11-26, passed; splash-delay finding). Added afterwards: **S16** (tmux inside
+`QMLTermWidget`, 2026-11-26) ✅ passed. Test shortcuts, the config symlink
+and temp files were cleaned up afterwards; spike code + READMEs remain in
+`spikes/`. `qmltermwidget` was installed for S9.
+
 ### Already answered (read-only checks, 2026-11-25)
 
 | Question | Result |
 |---|---|
 | Does `qs list` exist (for the status script)? | ✅ yes — `log`, `list`, `kill`, `ipc` subcommands |
-| Are `JsonAdapter`, `FileView`, `IpcHandler`, `WlrKeyboardFocus`, `NotificationServer`, `SystemTray`, `DesktopEntries`, `SystemClock` in 0.2.1? | ✅ present in the binary (behaviour still to test) |
-| Is there a Quickshell networking module? | ✅ `Quickshell.Networking` exists (API to check → S14) |
-| Is `qmltermwidget` installed? | ❌ not yet — S9 needs `sudo dnf install qmltermwidget` |
+| Are `JsonAdapter`, `FileView`, `IpcHandler`, `WlrKeyboardFocus`, `NotificationServer`, `SystemTray`, `DesktopEntries`, `SystemClock` in 0.2.1? | ✅ present; behaviour confirmed for `FileView`/`JsonAdapter` (S7), `IpcHandler`/`WlrKeyboardFocus` (S10–S12), `NotificationServer` (S13) |
+| Is there a Quickshell networking module? | ✅ `Quickshell.Networking` exists — but no wired devices in 0.2.1 (S14) |
+| Is `qmltermwidget` installed? | ✅ installed during S9 (`qmltermwidget-0.2.0^20260531git8913504-2.fc45`) |
 | Plasma targets | `plasmashell` is `WantedBy=plasma-core.target`; `plasma-workspace.target` pulls kglobalaccel, polkit agent, powerdevil, … |
 
 ### Results (2026-11-25, no-logout spikes)
 
-| # | Result | Key finding |
-|---|---|---|
-| S5 | ✅ | `.desktop` + `X-KDE-Shortcuts` auto-registers; launches as `app-…@uuid.service`; `Exec` cached until remove/re-add |
-| S6 | ✅ | reload through symlink ~0.5 s; use `console.info` |
-| S7 | ✅ | `JsonAdapter` live config + `writeAdapter()` state; bad JSON safe |
-| S8 | ✅ | `org.kde.taskmanager` works; desktop switch via KWin D-Bus `current` |
-| S9 | ✅ | `QMLTermWidget` works incl. typing; `foregroundProcessName` for tabs |
-| S10 | ✅ | key release detected; 0.3–0.6 s trigger latency → fallbacks |
-| S11 | ✅ | smooth after `mapped`-flag fix; input mask passes clicks |
-| S12 | ✅ | maximized windows resize ~10 ms after zone change, one step |
-| S13 | ✅ | nested KWin + `dbus-run-session` = own notification server; also `--output-count`/`--scale` |
-| S14 | ⚠️ | `Quickshell.Networking` doesn't list wired devices → `/proc/net/dev` + `nmcli` |
-| S15 | ✅ | fullscreen windows cover layer `Top` |
-| S1–S4 | ⏳ | session spike (needs logout) |
+| # | Result | Key finding | README |
+|---|---|---|---|
+| S5 | ✅ | `.desktop` + `X-KDE-Shortcuts` auto-registers; launches as `app-…@uuid.service`; `Exec` cached until remove/re-add | [05-kde-shortcuts](spikes/05-kde-shortcuts/README.md) |
+| S6 | ✅ | reload through symlink ~0.5 s; use `console.info` | [06-reload-symlink](spikes/06-reload-symlink/README.md) |
+| S7 | ✅ | `JsonAdapter` live config + `writeAdapter()` state; bad JSON safe | [07-json-config](spikes/07-json-config/README.md) |
+| S8 | ✅ | `org.kde.taskmanager` works; desktop switch via KWin D-Bus `current` | [08-taskmanager](spikes/08-taskmanager/README.md) |
+| S9 | ✅ | `QMLTermWidget` works incl. typing; `foregroundProcessName` for tabs | [09-qmltermwidget](spikes/09-qmltermwidget/README.md) |
+| S10 | ✅ | key release detected; 0.3–0.6 s trigger latency → fallbacks | [10-keyboard-peek](spikes/10-keyboard-peek/README.md) |
+| S11 | ✅ | smooth after `mapped`-flag fix; input mask passes clicks | [11-slide-mask](spikes/11-slide-mask/README.md) |
+| S12 | ✅ | maximized windows resize ~10 ms after zone change, one step | [12-exclusive-zone](spikes/12-exclusive-zone/README.md) |
+| S13 | ✅ | nested KWin + `dbus-run-session` = own notification server; also `--output-count`/`--scale` | [13-nested-kwin](spikes/13-nested-kwin/README.md) |
+| S14 | ⚠️ | `Quickshell.Networking` doesn't list wired devices → `/proc/net/dev` + `nmcli` | [14-networking](spikes/14-networking/README.md) |
+| S15 | ✅ | fullscreen windows cover layer `Top` | [15-fullscreen-stacking](spikes/15-fullscreen-stacking/README.md) |
+| S16 | ✅ | tmux in `QMLTermWidget`: session + running command survive reload and full qs exit; 256/truecolor, resize, wheel scrollback OK; tab label from `title` (not `foregroundProcessName`) | [16-tmux-terminal](spikes/16-tmux-terminal/README.md) |
+| S1–S4 | ✅ | `/usr/local` session dir listed; `DESKTOP_SESSION` switches per login; drop-in suppresses plasmashell only there; bar starts with `plasma-core`. ⚠️ 30 s splash without plasmashell → `KSplash.setStage("desktop")` | [01-04-session](spikes/01-04-session/README.md) |
 
 Details: `spikes/NN-*/README.md`.
 
@@ -692,20 +744,21 @@ Details: `spikes/NN-*/README.md`.
 Order: current-session spikes first, then nested KWin, then the
 log-out/log-in session spike last (it's the only disruptive one).
 
-| # | Question | Method | Pass | Fallback |
-|---|---|---|---|---|
-| S5 | Does `X-KDE-Shortcuts` in a user `.desktop` register a global shortcut? | `spike-shortcut.desktop` (`Exec=notify-send S5`, `X-KDE-Shortcuts=Meta+Ctrl+F11`) → `kbuildsycoca6` → press it; inspect `kglobalshortcutsrc [services]` | notification appears without touching System Settings | add the binding via System Settings / `kwriteconfig6` in the installer |
-| S6 | Does live reload work through the config symlink? | `~/.config/quickshell/lcars-spike` → `spikes/06…/shell`; `qs -c lcars-spike`; edit a file | log shows reload, UI updates | use `qs -p <real path>` in dev |
-| S7 | `FileView` + `JsonAdapter`: live read of config, write of state? | bind a label to a JSON key; edit the file externally; call `writeAdapter()` to a state file | label updates on save; state file written | `Process` + `jq`, or manual `JSON.parse` |
-| S8 | Does `org.kde.taskmanager` work inside Quickshell? | `TasksModel` list (title, `IsActive`, `IsFullScreen`, screen); `VirtualDesktopInfo` count/current + switch | live list matches open windows; switching works | KWin scripting + D-Bus bridge |
-| S9 | Does `QMLTermWidget` load in Quickshell? | install pkg; terminal in a `FloatingWindow`; type, run `htop`; read qmltypes for item/session/props | usable terminal, API names recorded | run Konsole/foot positioned by a KWin script |
-| S10 | Layer-shell keyboard focus on KWin + key-release detection | `PanelWindow` with `OnDemand` then `Exclusive`; show via `qs ipc` from a shortcut; log key press/release while the key is held | keys received; release of the held key detected | tap-to-peek with timeout |
-| S11 | Slide animation + input `mask` | full-height panel, content slides; `Region` mask follows; click through the uncovered area | smooth (no visible stutter); clicks pass through | animate surface height instead |
-| S12 | Exclusive zone → maximized windows resize once | bar with `exclusiveZone` toggled 60↔0 via ipc; maximized Konsole | window resizes on each toggle, no flicker loop | — (core assumption; rethink auto-hide) |
-| S15 | Does KWin stack fullscreen windows above layer `Top`? | S12 bar + fullscreen video | note result → fullscreen auto-hide needed for visuals or just for CPU | — |
-| S14 | `Quickshell.Networking` API | read its types; show active connection + rates | enough for the NET readout | `/proc/net/dev` + `nmcli` |
-| S13 | Nested KWin dev loop | `dbus-run-session kwin_wayland --windowed --exit-with-session "qs -c lcars-spike"`; try `NotificationServer` there + `notify-send` into that bus | shell runs nested; owns `org.freedesktop.Notifications` on the nested bus | stop plasmashell temporarily while testing |
-| S1–S4 | **Session spike** (log out/in): session dir, `DESKTOP_SESSION`, plasmashell drop-in, unit ordering | `sudo -A` install `lcars-spike.desktop` in `/usr/local/share/wayland-sessions`; drop-in + `lcars-spike.service` running a hello-bar config; log in; check `systemctl --user show-environment`, plasmashell absent, bar present, `systemd-analyze --user critical-chain`; log back into Plasma and confirm it's untouched | session listed; var = lcars path then reverts; plasmashell suppressed only there; bar starts with `WAYLAND_DISPLAY` | `/usr/share` dir; wrapper `Exec` with `LCARS_SESSION=1`; different `After=` |
+| # | Status | Question | Method | Pass | Fallback |
+|---|---|---|---|---|---|
+| S5 | ✅ done | Does `X-KDE-Shortcuts` in a user `.desktop` register a global shortcut? | `spike-shortcut.desktop` (`Exec=notify-send S5`, `X-KDE-Shortcuts=Meta+Ctrl+F11`) → `kbuildsycoca6` → press it; inspect `kglobalshortcutsrc [services]` | notification appears without touching System Settings | add the binding via System Settings / `kwriteconfig6` in the installer |
+| S6 | ✅ done | Does live reload work through the config symlink? | `~/.config/quickshell/lcars-spike` → `spikes/06…/shell`; `qs -c lcars-spike`; edit a file | log shows reload, UI updates | use `qs -p <real path>` in dev |
+| S7 | ✅ done | `FileView` + `JsonAdapter`: live read of config, write of state? | bind a label to a JSON key; edit the file externally; call `writeAdapter()` to a state file | label updates on save; state file written | `Process` + `jq`, or manual `JSON.parse` |
+| S8 | ✅ done | Does `org.kde.taskmanager` work inside Quickshell? | `TasksModel` list (title, `IsActive`, `IsFullScreen`, screen); `VirtualDesktopInfo` count/current + switch | live list matches open windows; switching works | KWin scripting + D-Bus bridge |
+| S9 | ✅ done | Does `QMLTermWidget` load in Quickshell? | install pkg; terminal in a `FloatingWindow`; type, run `htop`; read qmltypes for item/session/props | usable terminal, API names recorded | run Konsole/foot positioned by a KWin script |
+| S10 | ✅ done | Layer-shell keyboard focus on KWin + key-release detection | `PanelWindow` with `OnDemand` then `Exclusive`; show via `qs ipc` from a shortcut; log key press/release while the key is held | keys received; release of the held key detected | tap-to-peek with timeout |
+| S11 | ✅ done | Slide animation + input `mask` | full-height panel, content slides; `Region` mask follows; click through the uncovered area | smooth (no visible stutter); clicks pass through | animate surface height instead |
+| S12 | ✅ done | Exclusive zone → maximized windows resize once | bar with `exclusiveZone` toggled 60↔0 via ipc; maximized Konsole | window resizes on each toggle, no flicker loop | — (core assumption; rethink auto-hide) |
+| S15 | ✅ done | Does KWin stack fullscreen windows above layer `Top`? | S12 bar + fullscreen video | note result → fullscreen auto-hide needed for visuals or just for CPU | — |
+| S14 | ⚠️ done (workaround) | `Quickshell.Networking` API | read its types; show active connection + rates | enough for the NET readout | `/proc/net/dev` + `nmcli` |
+| S13 | ✅ done | Nested KWin dev loop | `dbus-run-session -- kwin_wayland --width 1280 --height 720 --exit-with-session session.sh` (KWin 6 has no `--windowed`); try `NotificationServer` there + `notify-send` into that bus | shell runs nested; owns `org.freedesktop.Notifications` on the nested bus | stop plasmashell temporarily while testing |
+| S16 | ✅ done | Does tmux run cleanly inside `QMLTermWidget` and survive a reload? | `QMLTermSession` with `setShellProgram("tmux")` + `setArgs(["-L","lcars-spike","-f",conf,"new-session","-A","-s","s16"])`; check 256 colors, mouse, resize, title/`foregroundProcessName`; edit the QML (reload) → same session, scrollback intact | colors/mouse/resize OK; session and its running command survive reload | separate `lcars-term` config |
+| S1–S4 | ✅ done | **Session spike** (log out/in): session dir, `DESKTOP_SESSION`, plasmashell drop-in, unit ordering | `sudo -A` install `lcars-spike.desktop` in `/usr/local/share/wayland-sessions`; drop-in + `lcars-spike.service` running a hello-bar config; log in; check `systemctl --user show-environment`, plasmashell absent, bar present, `systemd-analyze --user critical-chain`; log back into Plasma and confirm it's untouched | session listed; var = lcars path then reverts; plasmashell suppressed only there; bar starts with `WAYLAND_DISPLAY` | `/usr/share` dir; wrapper `Exec` with `LCARS_SESSION=1`; different `After=` |
 
 Escape hatch during S1–S4: `Ctrl+Alt+T` (Konsole via kglobalaccel) still
 works with no shell; or switch to a TTY and run
@@ -714,17 +767,23 @@ works with no shell; or switch to a TTY and run
 ## Spec checklist (before implementation)
 
 ### A. Before Phase 1
-- [x] **Phase 0 — verification spikes** defined (see *Phase 0*); run them.
+- [x] **Phase 0 — verification spikes** defined and the 11 no-logout spikes
+      executed (S5–S15, see *Phase 0 → Results*).
+- [x] **Phase 0 — session spike S1–S4** — passed (`spikes/01-04-session/`).
 - [x] **Dev loop for exclusive D-Bus names** — decided: nested KWin
       (`dbus-run-session -- kwin_wayland --width … --height …
       --exit-with-session <script>`; no `--windowed` in KWin 6) via a
       `dev-nested.sh` helper (S13).
-- [ ] **Version control** — `git init`; wallpapers via Git LFS or
-      `.gitignore` + `fetch.sh`.
+- [x] **Version control** — repo committed (wallpapers ≤ 6 MB each,
+      committed directly); `.gitignore` covers editor files, `.qmlls.ini`,
+      QML caches, runtime `state.json`/logs, `wallpapers/originals/` and
+      `wallpapers/cache/`. Spike `results-*.txt` and screenshots are kept.
 - [ ] **Theme metrics table** — concrete base sizes/fonts from the mockups.
 - [ ] **Config schema + state split** — full `config.json` with defaults;
       shell-written state in `~/.local/state/lcars/state.json`.
-- [ ] **Terminal as separate instance** (`lcars-term`) — decide.
+- [x] **Terminal as separate instance** — decided **no**: one config, tabs
+      run inside tmux (`-L lcars`) so sessions survive reloads.
+- [x] **Spike S16** — qmltermwidget + tmux passed (`spikes/16-tmux-terminal/`).
 
 ### B. Before the phase that needs it
 - [ ] Interaction spec per frame element (clicks, wheel, right-click).
