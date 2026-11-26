@@ -26,7 +26,7 @@ Last updated: 2026-11-26.
 | Phase 2 — Frame (per-screen frame, wallpapers, config/state, auto-hide modes) | ✅ done | `9da1fb0` | *Phases → Phase 2* |
 | Phase 3 — Clock / stardate (top-left elbow) | ✅ done | `b9b4578` | *Phases → Phase 3* |
 | Notifications (minimal) — pulled forward from Phase 6 | ✅ done | `ff80a1c` | *Phases → Notifications (minimal)* |
-| Phase 6a — App launcher + window switcher + task row | ▶ built, awaiting your test | — | *Phases → Phase 6* |
+| Phase 6a — App launcher + window switcher + task row | ✅ done | `5a48765` | *Phases → Phase 6* |
 | Phase 4 — System readouts | ⏸ deferred | — | after the launcher/switcher |
 | Phase 5 — Media / audio | ⬜ todo | — | |
 | Phase 6b — Drop-down terminal (tmux) | ⬜ todo | — | |
@@ -831,9 +831,8 @@ must own `org.freedesktop.Notifications` from the start.**
 
 ### Phase 6 — Notifications, app launcher, drop-down terminal
 
-**Status (2026-11-26):** 6a launcher + switcher + task row ▶ built and
-checked live (screenshots, IPC, kglobalaccel invoke), awaiting your hands-on
-test. Split: 6a launcher + switcher,
+**Status (2026-11-26):** 6a launcher + switcher + task row ✅ done
+(`5a48765`), checked live and accepted. Split: 6a launcher + switcher,
 6b drop-down terminal (⬜), 6c full notifications (⬜; minimal server ✅
 pulled forward). Launcher/switcher decisions: launcher fills the
 application area inside the frame (not a centered overlay), with the
