@@ -28,7 +28,7 @@ Last updated: 2026-11-26.
 | Notifications (minimal) — pulled forward from Phase 6 | ✅ done | `ff80a1c` | *Phases → Notifications (minimal)* |
 | Phase 6a — App launcher + window switcher + task row | ✅ done | `5a48765` | *Phases → Phase 6* |
 | Phase 4 — System readouts | ⏸ deferred | — | after the launcher/switcher |
-| Phase 5 — Media / audio | 🟡 in progress | — | Top-bar transport + volume/mute built; needs live check |
+| Phase 5 — Media / audio | 🟡 in progress | `caeae9c` | Top-bar transport + volume/mute built; needs live check |
 | Phase 6b — Drop-down terminal (tmux) | ⬜ todo | — | |
 | Phase 6c — Notifications: history, DND, grouping | ⬜ todo | — | |
 | Phase 7 — Desktop completeness (tasks, keypad, tray, retract anim, peek) | ⬜ todo | — | |
