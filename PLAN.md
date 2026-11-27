@@ -1281,3 +1281,8 @@ works with no shell; or switch to a TTY and run
   live reload.
 - **QML:** property bindings, components and modules (`qmldir`), `Shape`
   paths for LCARS geometry.
+
+
+# Other ToDo Items
+
+- [ ] Make sure the window switcher and app launcher don't show up in the task list

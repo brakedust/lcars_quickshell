@@ -15,29 +15,50 @@ import QtQuick.Layouts
 // the rails), `peeked` (the one applet currently slid out) and
 // `hiddenOffset(applet)` (how far to slide to be behind the rail). An applet
 // slides along that offset with the collapse, and back out when peeked.
+//
+// QML primer: `parent` is the item this one is declared inside; for an applet that is
+// the panel layout, so `host` below is how it reads the panel's `collapse` and
+// `peeked`. A `Behavior on x` animates every change of x instead of jumping.
+// `transform: Translate` moves the *drawing* without changing the item's layout
+// position (x/y), so the layout and the rail segments stay where they are while the
+// applet visually slides away. Inside a Layout, `Layout.fillWidth` asks the layout to
+// stretch the item; here it is on by default for vertical applets.
 Item {
     id: root
 
-    readonly property bool isApplet: true       // what Rail looks for
+    // Marker property: Rail and FrameEdge find applets among a panel's children by
+    // testing `child.isApplet` (other kinds of child simply don't have it).
+    readonly property bool isApplet: true
     property bool vertical: false
     property bool peekable: true                // clicking its rail segment slides it out in Rails mode
-    property int margin: Theme.appletMargin
-    property color segmentColor: Theme.slate300
+    property int margin: Theme.appletMargin     // extra length on each side along the rail's axis
+    property color segmentColor: Theme.slate300 // colour of this applet's rail segment
+    // Children written inside `Applet { ... }` go into `holder`, the layout further down.
     default property alias content: holder.data
 
+    // The panel this applet sits in (its parent), and whether this applet is the one
+    // currently slid out ("peeked").
     readonly property var host: parent
     readonly property bool peeked: host !== null && host.peeked === root
+    // 0..1, animated: how far the peek has slid it out.
     property real peekAmount: peeked ? 1 : 0
     Behavior on peekAmount { NumberAnimation { duration: Theme.animNormal; easing.type: Theme.easing } }
+    // How visible the applet is: fully shown when the panel is not collapsed, otherwise
+    // only as much as the peek has brought it out. 1 = in place, 0 = behind the rail.
     readonly property real shown: Math.max(1 - (host && host.collapse !== undefined ? host.collapse : 0), peekAmount)
+    // Distance to slide to be hidden, supplied by the panel (it knows where its rail is).
     readonly property real hiddenOffset: host && host.hiddenOffset ? host.hiddenOffset(root) : 0
 
+    // Width is the content plus a margin on each side (horizontal applets); height likewise
+    // for vertical ones. Layouts use these as the applet's preferred size.
     implicitWidth: vertical ? holder.implicitWidth : holder.implicitWidth + 2 * margin
     implicitHeight: vertical ? holder.implicitHeight + 2 * margin : Theme.rowHeight
     Layout.fillWidth: vertical
     Layout.fillHeight: !vertical
+    // A hidden applet must not receive clicks.
     enabled: shown > 0.05
 
+    // Slide along the panel's axis (y for top/bottom panels, x for the left panel).
     transform: Translate {
         x: root.vertical ? root.hiddenOffset * (1 - root.shown) : 0
         y: root.vertical ? 0 : root.hiddenOffset * (1 - root.shown)
@@ -50,6 +71,9 @@ Item {
         color: Theme.black
     }
 
+    // Holds the content: a GridLayout used as a single row (horizontal) or column
+    // (vertical) so one component handles both orientations. Inset by `margin` along
+    // the rail's axis.
     GridLayout {
         id: holder
         flow: root.vertical ? GridLayout.TopToBottom : GridLayout.LeftToRight

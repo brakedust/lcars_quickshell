@@ -5,22 +5,36 @@ import org.kde.taskmanager as TaskManager
 import qs.lcars
 import qs.services
 
-// Task buttons for one screen's bottom edge: windows on this screen and the
-// current desktop, in launch order. Click activates (or minimizes the active
-// window), middle click closes. Buttons shrink to share the available width.
+// Task buttons for one screen's bottom frame edge (Frame.qml puts it in an Applet): one button
+// per window on this screen and the current virtual desktop, in launch order. Left click
+// activates the window (or minimizes it when it is already the active one), middle click
+// closes it. Minimized windows are drawn dimmed; the active one is lit.
+//
+// Input: `screen` (the ShellScreen to list windows for). The data comes from KDE's
+// libtaskmanager (`org.kde.taskmanager`), the same model Plasma's own task manager uses.
+//
+// Width behaviour: `implicitWidth` is what the row would like (every button at full width), so
+// the Applet and the rail's applet segment hug the buttons exactly and grow with each window.
+// When the panel runs out of space the layout gives the row less than that, and the buttons
+// shrink equally (`buttonWidth`).
 Item {
     id: root
 
     required property ShellScreen screen
 
+    // Layout.* are attached properties: hints that the parent layout (the Applet's) reads.
     Layout.fillHeight: true
     // Wants room for every button at full width; shrinks when the panel is short.
     readonly property int count: tasks.count
     implicitWidth: count === 0 ? 0 : count * Theme.px(190) + (count - 1) * Theme.gap
 
+    // The current virtual desktop (a KWin concept), used by the filter below.
     TaskManager.VirtualDesktopInfo { id: desktops }
+    // The window list. Each row is one window; its data is exposed as named "roles"
+    // (AppName, IsActive, IsMinimized, …) that the delegate reads through `model`.
     TaskManager.TasksModel {
         id: tasks
+        // GroupDisabled: one entry per window, no grouping. SortManual: keep launch order.
         groupMode: TaskManager.TasksModel.GroupDisabled
         sortMode: TaskManager.TasksModel.SortManual
         filterByScreen: true
@@ -29,6 +43,8 @@ Item {
         virtualDesktop: desktops.currentDesktop
     }
 
+    // Width of each button: full size, or an equal share of the width actually given to this
+    // item (minus the gaps) when that is smaller. `width` is set by the layout, not by us.
     readonly property int buttonWidth: tasks.count === 0 ? 0
         : Math.min(Theme.px(190), Math.floor((width - (tasks.count - 1) * Theme.gap) / tasks.count))
 
@@ -36,6 +52,8 @@ Item {
         height: parent.height
         spacing: Theme.gap
 
+        // One Button per window. `index` is the row number and `model` gives access to the
+        // roles of that row (both provided by the Repeater, hence `required`).
         Repeater {
             model: tasks
             delegate: Button {
@@ -52,12 +70,16 @@ Item {
                 label: model.AppName || model.display
                 active: model.IsActive
                 opacity: model.IsMinimized ? 0.55 : 1
+                // The model's methods take a QModelIndex, which `makeModelIndex` builds from
+                // the row number.
                 onClicked: {
                     const ix = tasks.makeModelIndex(index)
                     if (model.IsActive) tasks.requestToggleMinimized(ix)
                     else tasks.requestActivate(ix)
                 }
 
+                // Middle click only: it accepts just that button, so left clicks still
+                // reach the Button's own mouse handling underneath.
                 MouseArea {
                     anchors.fill: parent
                     acceptedButtons: Qt.MiddleButton

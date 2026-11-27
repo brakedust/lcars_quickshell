@@ -3,10 +3,23 @@ import QtQuick
 import QtQuick.Layouts
 import qs.lcars
 
-// Dev window showing every Phase 1 component, laid out like
+// Dev window showing every component of qs.lcars (lcars/*.qml), laid out like
 // mockups/ver03/components.svg so the two can be compared side by side.
-// Toggle: `qs ipc -c lcars call gallery toggle` or the GALLERY button.
+// Open it from the launcher's LCARS group ("LCARS Gallery") or with
+// `qs ipc -c lcars call gallery toggle`; shell.qml loads it on demand
+// (LazyLoader bound to Overlays.galleryOpen), or at startup with LCARS_GALLERY=1.
+//
+// The UI SCALE buttons set Theme.uiScale for the whole shell (handy for checking
+// layouts from HD to 4K); the value is temporary and config.json's uiScale wins
+// again when it changes. Text such as the "BAR" section title and the "SINGLE BAR"
+// note keeps the old name of the rail (the component is Rail).
+//
+// FloatingWindow is Quickshell's ordinary top-level desktop window (a normal
+// movable, resizable window, not part of the layer-shell frame). The rest is
+// plain QtQuick: Flickable (scroll area), ColumnLayout/RowLayout (stack their
+// children), Repeater (one delegate per model item).
 FloatingWindow {
+    // `id` names this object for use in expressions elsewhere in the file.
     id: root
 
     title: "LCARS component gallery"
@@ -14,6 +27,12 @@ FloatingWindow {
     implicitHeight: 900
     color: Theme.black
 
+    // `component Name: Type { ... }` is an inline component: a reusable type private
+    // to this file. Section = a headline row (title + note) above a column of demos.
+    // `default property alias body: content.data` makes a Section's children, as
+    // written between its braces below, land inside the inner `content` column
+    // instead of becoming siblings of the header row (`default` = the property that
+    // receives unparented children; `alias` = another name for an existing property).
     component Section: ColumnLayout {
         id: section
         property string title
@@ -29,6 +48,7 @@ FloatingWindow {
         ColumnLayout { id: content; spacing: Theme.gap * 2; Layout.fillWidth: true }
     }
 
+    // The window scrolls vertically when the sections are taller than the window.
     Flickable {
         anchors.fill: parent
         anchors.margins: Theme.px(30)
@@ -38,8 +58,12 @@ FloatingWindow {
         ColumnLayout {
             id: column
             width: parent.width
+            // Theme.px(n) scales a base pixel size by the UI scale (whole pixels).
             spacing: Theme.px(28)
 
+            // Five scale buttons; the one matching the current Theme.uiScale is lit.
+            // In a Repeater, `modelData` is the current array item; `required property`
+            // declares that the delegate receives it from the Repeater.
             Section {
                 title: "UI SCALE"
                 note: "THEME.UISCALE · ALL METRICS AND FONTS FOLLOW"
@@ -51,6 +75,7 @@ FloatingWindow {
                             required property real modelData
                             label: modelData.toFixed(2)
                             implicitWidth: Theme.px(90)
+                            // Compare with a tolerance: floats are rarely exactly equal.
                             active: Math.abs(Theme.uiScale - modelData) < 0.001
                             onClicked: Theme.uiScale = modelData
                         }
@@ -58,6 +83,7 @@ FloatingWindow {
                 }
             }
 
+            // The same Elbow shape in all four orientations (`corner`), mirrored.
             Section {
                 title: "ELBOW"
                 note: "ONE SHAPE, MIRRORED · COLUMN " + Theme.columnWidth + " · ARM " + Theme.railThickness
@@ -71,6 +97,11 @@ FloatingWindow {
                 }
             }
 
+            // FrameEdge = elbow + rail + panel + hairline for one top/bottom screen edge.
+            // Children written inside it are placed in its panel row; the empty
+            // `Item { Layout.fillWidth: true }` is a spacer that pushes what follows to
+            // the right. `Layout.*` attached properties tell a layout how to size a child.
+            // The third edge has no elbow (as on a secondary screen) and starts with pill caps.
             Section {
                 title: "FRAME EDGE"
                 note: "ELBOW + SINGLE BAR + CONTENT ROW + HAIRLINE · TOP / BOTTOM / NO ELBOW (SECONDARY)"
@@ -117,6 +148,10 @@ FloatingWindow {
                 }
             }
 
+            // Button: `active` = lit state, `primary` = filled style, `enabled: false` greys
+            // it out. The last one counts its own clicks: `property int n` adds a new
+            // property to just this instance, and `onClicked` is the handler of the
+            // `clicked` signal.
             Section {
                 title: "BUTTON"
                 note: "NORMAL · ACTIVE · PRIMARY · ALERT · DISABLED — HOVER AND PRESS ANY OF THEM"
@@ -146,6 +181,10 @@ FloatingWindow {
                 }
             }
 
+            // A Rail: the thin segmented strip along a frame edge. The first uses the
+            // standard segments; the second passes its own `segments` list, where
+            // `width` is a base pixel size (scaled by uiScale) or "fill" to take the
+            // leftover space, and `cap` rounds an end.
             Section {
                 title: "BAR"
                 note: "STANDARD FRAME BAR · CUSTOM SEGMENTS WITH STRETCH FILLER"
@@ -164,6 +203,9 @@ FloatingWindow {
                 }
             }
 
+            // Keypad's `activated(index)` signal carries the clicked cell; the handler
+            // `index => current = index` (a JS arrow function) lights it. The Hairline
+            // is the thin frame line on the left of a content region.
             Section {
                 title: "KEYPAD · HAIRLINE"
                 note: "DESKTOPS / QUICK ACTIONS · 1.5 PX ROUNDED INNER CORNER + SCROLL MARK"
@@ -186,6 +228,10 @@ FloatingWindow {
                 }
             }
 
+            // One swatch per palette token. The delegate looks the colour up by name:
+            // `Theme[name]` is JS bracket access to the Theme property called `name`;
+            // `parent` is the enclosing ColumnLayout, which holds the name.
+            // The second row shows the type scale (Theme.font* sizes).
             Section {
                 title: "PALETTE · TYPE"
                 note: "THEME TOKENS"

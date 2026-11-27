@@ -3,23 +3,39 @@ import QtQuick.Layouts
 import qs.lcars
 import qs.services
 
-// Left column of the primary screen's frame (mockups/ver03/desktop-frame.svg):
-// the left rail (vertical segments, Theme.leftRailWidth wide) beside the left
-// panel (monitors, keypad area). It never changes size: `collapse` (0 full …
-// 1 rails) slides the panel left behind the rail and morphs the AUTOHIDE button
-// into its blue rail segment. In Rails mode the segments are clickable (`appletClicked`).
-// Readouts are live (Phase 4); the desktops keypad arrives in Phase 7.
+// Left column of the primary screen's frame (mockups/ver03/desktop-frame.svg): the left rail
+// (vertical segments, Theme.leftRailWidth wide) beside the left panel (monitors applet,
+// AUTOHIDE button, keypad area). Used by Frame.qml, positioned between the top and bottom
+// frame edges; it is Theme.columnZone wide in total (the elbows' vertical arm plus a gap).
+//
+// Inputs: `collapse` (0 full … 1 Rails mode) and `peeked` (the applet slid out in Rails mode,
+// or null), both driven by Frame. Output: signal `appletClicked(applet)`, emitted when a rail
+// segment is clicked in Rails mode (Frame turns it into a peek).
+//
+// It never changes size: `collapse` slides the panel left behind the rail (the rail stays put)
+// and morphs the AUTOHIDE button into its blue rail segment. Each Applet in the panel slides
+// itself by `hiddenOffset` (see lcars/Applet.qml); the applet in `peeked` slides back out.
+// The rail is in applet mode (`appletPanel`), so its segments are drawn over the applets, and
+// the AUTOHIDE button is drawn *outside* the clipped panel because it spans rail and panel.
+// Readouts are live (Phase 4); the desktops keypad arrives in Phase 7 (the keypad area here
+// is a placeholder).
 Item {
     id: root
 
+    // `property` fields are inputs the parent sets (or bindings to them); `signal` declares
+    // an event this item can emit, which the parent handles with `onAppletClicked: …`.
     property real collapse: 0
     property var peeked: null
 
     signal appletClicked(var applet)
 
+    // Linear blend from `a` (full) to `b` (Rails mode).
     function mix(a: real, b: real): real { return a + (b - a) * collapse }
 
-    // The monitors poll only while they can be seen.
+    // The monitors poll only while they can be seen. SystemStats counts its users and samples
+    // only while the count is > 0, so register/unregister whenever visibility changes. The
+    // handlers: `onWantedChanged` fires when `wanted` changes; `Component.onCompleted` /
+    // `onDestruction` run when this object is created / destroyed.
     readonly property bool wanted: collapse < 0.999 || peeked !== null
     onWantedChanged: wanted ? SystemStats.users++ : SystemStats.users--
     Component.onCompleted: if (wanted) SystemStats.users++
@@ -28,7 +44,8 @@ Item {
     // Black behind the rail.
     Rectangle { width: Theme.railZone; height: root.height; color: Theme.black }
 
-    // The panel slides left behind the rail, so it's clipped at the rail's right edge.
+    // The panel slides left behind the rail, so it's clipped at the rail's right edge:
+    // `clip: true` hides everything this item's children draw outside its rectangle.
     Item {
         id: panelClip
         x: Theme.leftRailWidth
@@ -53,6 +70,9 @@ Item {
             color: Theme.hairline
         }
 
+        // The panel proper: applets stacked top to bottom, one rail segment beside each. It
+        // is the Applets' parent, so they read `collapse`, `peeked` and `hiddenOffset` from
+        // it. It stops short of the clip's right edge, leaving a margin before the hairline.
         ColumnLayout {
             id: panel
             y: Theme.gap
@@ -63,9 +83,13 @@ Item {
             // What an Applet needs to know (see Applet.qml).
             readonly property real collapse: root.collapse
             readonly property var peeked: root.peeked
+            // How far (negative x) an applet must move to be fully behind the rail. The
+            // applet applies it scaled by how hidden it is.
             function hiddenOffset(a: Item): real { return -(x + a.x + a.width) }
 
             // System monitors (services/Monitors.qml; chosen in the LCARS MONITORS picker).
+            // `Layout.*` are attached properties read by the parent layout. The applet has no
+            // content while no monitor is selected, so it is hidden (and gets no rail segment).
             Applet {
                 vertical: true
                 visible: Monitors.count > 0
@@ -74,6 +98,9 @@ Item {
                 ColumnLayout {
                     spacing: Theme.gap
                     Layout.fillWidth: true
+                    // A Repeater instantiates its delegate (the child below) once per model
+                    // entry; here the model is a list of monitor ids and `modelData` is the
+                    // current entry.
                     Repeater {
                         model: Monitors.selected
                         MonitorReadout {
@@ -86,7 +113,9 @@ Item {
             }
 
             // Reserves the AUTOHIDE button's place. The button itself is drawn
-            // below, outside the clip, because it spans the rail as well.
+            // below, outside the clip, because it spans the rail as well. Not peekable (a
+            // click on its segment is AUTOHIDE's own); margin 0 and a transparent segment
+            // leave a hole in the rail for the button.
             Applet {
                 id: autohideSlot
                 vertical: true
@@ -96,6 +125,8 @@ Item {
                 Item { Layout.fillWidth: true; implicitHeight: Theme.keypadCellHeight }
             }
 
+            // Placeholder for the desktop keypad (Phase 7): decorative LCARS number boxes.
+            // `fillHeight` makes it take all the space left under the other applets.
             Applet {
                 vertical: true
                 segmentColor: Theme.slate700
@@ -121,13 +152,18 @@ Item {
         }
     }
 
-    // One rail segment beside each applet (white beside the monitors, slate beside
-    // the keypad area). It meets the elbows' vertical arms and never moves.
+    // The left rail. In applet mode (`appletPanel`) it collects the panel's visible Applets
+    // and draws one segment beside each (white beside the monitors, slate beside the keypad
+    // area; none beside AUTOHIDE, which has a transparent segment) and a filler segment in
+    // the gaps. It meets the elbows' vertical arms and never moves.
     Rail {
         id: leftRail
         vertical: true
         appletPanel: panel
+        // The panel sits inside the clip item, so the rail needs the panel's origin in this
+        // item's coordinates to line its segments up with the applets.
         panelOrigin: Qt.point(panelClip.x + panel.x, panelClip.y + panel.y)
+        // Segments only react to clicks once fully in Rails mode (0.99 = "close enough").
         interactive: root.collapse > 0.99
         onAppletClicked: applet => root.appletClicked(applet)
         x: 0
@@ -136,7 +172,9 @@ Item {
         height: panel.height
     }
 
-    // Full: a button spanning rail and panel. Rails: the blue rail segment.
+    // Full: a button spanning rail and panel. Rails: the blue rail segment (the same
+    // button, narrowed to the rail's width, its caption faded out in the first half of the
+    // transition). Placed at its placeholder's (autohideSlot) position, in root coordinates.
     Button {
         x: 0
         y: autohideSlot.y + panel.y + panelClip.y

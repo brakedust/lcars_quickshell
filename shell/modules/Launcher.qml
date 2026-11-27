@@ -5,38 +5,108 @@ import QtQuick.Layouts
 import qs.lcars
 import qs.services
 
-// Application access (mockups/ver03/launcher.svg). Fills the application area
-// of the primary screen: exclusiveZone 0 makes KWin fit the surface inside the
-// frame's exclusive zones. Keyboard focus is Exclusive while open, so typing
-// goes straight to the search field.
+// Application launcher overlay ("APPLICATION ACCESS / RETRIEVAL",
+// mockups/ver03/launcher.svg). A full-area overlay on the primary screen that
+// covers the application area inside the frame: a header (OverlayHeader), a
+// left column of category buttons, and a search field above a scrolling list
+// of matching applications. Phase 6a in PLAN.md.
+//
+// Where it is used: shell.qml creates one instance with
+// `Launcher { screen: root.primaryScreen }`. Nothing is passed in; it is driven
+// entirely by `Overlays.launcherOpen`, which is flipped by:
+//   - the Meta+Space shortcut, via `qs ipc -c lcars call launcher toggle`
+//     (the IpcHandler "launcher" in shell.qml),
+//   - a click on the ACCESS elbow of the frame (Frame.qml),
+//   - this file's own `close()` (Esc, Enter, clicking a row, ESC CLOSE button).
+// Overlays.setLauncher() also closes the switcher, so only one is ever open.
+//
+// Data comes from the Apps service: `Apps.groups` (categories), `Apps.search()`
+// (fuzzy scoring) and `Apps.launch()`. Entries flagged `lcars: true` are the
+// shell's own tools and run in-process instead of starting a desktop file.
+//
+// Keys (handled by the search field): type to filter, Up/Down and PageUp/PageDown
+// move the selection, Tab / Shift+Tab change category, Enter launches, Esc closes.
+//
+// Gotchas:
+//   - The surface is not simply `visible: open`; it stays mapped until the close
+//     animation ends (see `mapped`).
+//   - While open it holds Exclusive keyboard focus, so typing always reaches the
+//     search field no matter what was focused before.
+//
+// QML basics used in this file (explained once here, not at every use):
+//   - `import qs.lcars` / `qs.services` pull in this repo's own QML directories
+//     (shell/lcars, shell/services). So `Button`, `Label`, `Elbow` are the LCARS
+//     versions, and `Theme`, `Apps`, `Overlays` are singletons (one shared
+//     instance, visible everywhere without being created).
+//   - `id: x` names an object so other code can refer to it as `x`.
+//   - A property assigned an expression is a *binding*: it is re-evaluated
+//     automatically whenever any property it reads changes. No manual updates.
+//   - `onFooChanged: ...` is a handler that runs when property `foo` changes
+//     (likewise `onClicked`, `onTextChanged`). `signal`s are events like these.
+//   - Declarations: `property T x` is a read/write property, `readonly property`
+//     can only be set by its own binding, `required property` must be supplied
+//     by whoever creates the object (delegates get theirs from the view).
+//   - Attached properties such as `Layout.fillWidth` or `ListView.isCurrentItem`
+//     are extra per-item properties that a parent container (a layout, a view)
+//     adds to its children; the prefix names the container type.
+//   - Functions are plain JavaScript; `=>` is JS arrow-function syntax, and
+//     `a ?? b` means "a, unless a is null/undefined".
 PanelWindow {
+    // PanelWindow (from Quickshell) is a Wayland layer-shell surface: a window
+    // that is placed by the compositor relative to screen edges instead of being
+    // a normal movable window. Its main settings (all set below):
+    //   anchors        which screen edges it sticks to (all four = fill the screen)
+    //   exclusiveZone  space it reserves so other windows avoid it (0 = none)
+    //   WlrLayershell.layer          stacking layer (Background < Bottom < Top < Overlay)
+    //   WlrLayershell.namespace      a name the compositor can match rules against
+    //   WlrLayershell.keyboardFocus  whether it takes the keyboard
     id: root
 
     readonly property bool open: Overlays.launcherOpen
+
+    // 0..1 animation phase of the fade/slide. It follows `open` through the
+    // Behavior: a Behavior intercepts every change of that property and animates
+    // it to the new value over animNormal ms instead of jumping.
     property real progress: open ? 1 : 0
     Behavior on progress { NumberAnimation { duration: Theme.animNormal; easing.type: Theme.easing } }
 
-    // Stay mapped until the close animation has finished (see PLAN.md lessons).
+    // The window must stay mapped (visible to the compositor) until the close
+    // animation has finished. If `visible` simply followed `open`, the surface
+    // would vanish instantly and the fade-out would never be seen. Sequence:
+    //   open -> true : mapped = true at once, progress animates 0 -> 1
+    //   open -> false: mapped stays true while progress animates 1 -> 0;
+    //                  onProgressChanged unmaps it when it reaches 0
+    // The `!open` test makes sure we only unmap while closing, never while opening.
     property bool mapped: false
     onOpenChanged: {
         if (!open) return
         mapped = true
+        // Start every session from a clean state.
         query.text = ""
         groupIndex = 0
         select(0)
+        // Deferred one event-loop turn so the surface exists and is visible
+        // before we ask for keyboard focus.
         Qt.callLater(() => query.forceActiveFocus())
     }
     onProgressChanged: if (progress === 0 && !open) mapped = false
 
+    // Selected category: index into Apps.groups (0 = ALL).
     property int groupIndex: 0
     readonly property var group: Apps.groups[groupIndex] ?? null
+    // Fuzzy search wiring: this binding reads query.text and `group`, so the
+    // list refilters on every keystroke or category change. While unmapped it
+    // is an empty list, so the search does not run when nobody can see it.
     readonly property var results: mapped ? Apps.search(query.text, group) : []
 
     function close(): void { Overlays.setLauncher(false) }
+    // Move the highlight to row i (clamped to the list) and scroll it into view.
+    // `Contain` scrolls only as far as needed rather than centring the row.
     function select(i: int): void {
         list.currentIndex = Math.max(0, Math.min(i, results.length - 1))
         list.positionViewAtIndex(list.currentIndex, ListView.Contain)
     }
+    // Next/previous category, wrapping around at both ends.
     function cycleGroup(delta: int): void {
         const n = Apps.groups.length
         groupIndex = (groupIndex + delta + n) % n
@@ -50,19 +120,29 @@ PanelWindow {
     }
 
     visible: mapped
+    // Anchored to all four edges = as large as the screen allows. With
+    // exclusiveZone 0 the surface reserves no space of its own, and KWin fits it
+    // inside the zones the frame reserves, so it covers just the application
+    // area and the frame stays visible around it.
     anchors { top: true; bottom: true; left: true; right: true }
     exclusiveZone: 0
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "lcars-launcher"
+    // Exclusive = all key presses go to this surface while it is open.
     WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
+    // Opaque black backdrop (fades with progress) that hides the wallpaper and
+    // any windows underneath, so the overlay reads as a separate LCARS screen.
     Rectangle {
         anchors.fill: parent
         color: Theme.black
         opacity: root.progress
     }
 
+    // Everything visible lives in this Item: inset 16 px from the surface edge,
+    // fading in and sliding down 24 px (a `Translate` transform is a purely
+    // visual offset) as `progress` goes 0 -> 1.
     Item {
         id: panel
         anchors { fill: parent; margins: Theme.px(16) }
@@ -81,6 +161,11 @@ PanelWindow {
         }
 
         // ---- left column: categories, library panel, actions --------------
+        // Same shape as the frame's left column (left rail strip beside a panel),
+        // drawn by hand here. ColumnLayout/RowLayout stack their children and
+        // distribute space; the `Layout.*` attached properties on a child tune
+        // that (fillWidth/fillHeight = take the leftover space, preferredWidth =
+        // wish width, minimumHeight = never shrink below this).
         ColumnLayout {
             id: column
             y: panel.headerHeight + Theme.gap
@@ -88,12 +173,21 @@ PanelWindow {
             height: panel.height - y
             spacing: Theme.gap
 
+            // Top block: one button per category, beside a white rail segment.
             RowLayout {
                 spacing: Theme.gap
+                // Keep this row only as tall as its buttons: the rail strip below
+                // has fillHeight, which would otherwise make the whole row grow
+                // and squeeze out the library panel.
                 Layout.fillHeight: false   // the strip's fillHeight would otherwise stretch this row
                 Rectangle { Layout.preferredWidth: Theme.leftRailWidth; Layout.fillHeight: true; color: Theme.white }
                 ColumnLayout {
                     spacing: Theme.gap
+                    // A Repeater creates one copy of its `delegate` per model item
+                    // (here one per category in Apps.groups). Inside the delegate,
+                    // `modelData` is that item ({ label, match, count }) and `index`
+                    // its position; both are declared `required` and filled in by
+                    // the Repeater.
                     Repeater {
                         model: Apps.groups
                         delegate: Button {
@@ -103,30 +197,40 @@ PanelWindow {
                             implicitHeight: Theme.px(36)
                             labelSize: Theme.fontBody
                             label: modelData.label
+                            // Lit (toggled-on look) for the selected category.
                             active: index === root.groupIndex
+                            // Refocus the search field so typing continues.
                             onClicked: { root.groupIndex = index; root.select(0); query.forceActiveFocus() }
                         }
                     }
                 }
             }
+            // Bottom block: a slate rail segment beside the library panel and the
+            // two action buttons. It takes all the height the categories leave.
             RowLayout {
                 spacing: Theme.gap
                 Layout.fillHeight: true
                 Rectangle { Layout.preferredWidth: Theme.leftRailWidth; Layout.fillHeight: true; color: Theme.slate700 }
                 ColumnLayout {
                     spacing: Theme.gap
+                    // Library panel: decorative filler that absorbs the spare height
+                    // and shows the match count. Its minimum height guarantees the
+                    // count label always fits.
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         color: Theme.slate900
                         Layout.minimumHeight: matchLabel.height + Theme.labelPadding * 2
                         // Title only when the categories leave room for it.
+                        // `anchors` pin an item's edges to its parent's (or a sibling's)
+                        // edges; `margins` add the gap. `parent` is the enclosing item.
                         Label {
                             visible: parent.height > Theme.px(70)
                             anchors { top: parent.top; right: parent.right; margins: Theme.labelPadding }
                             text: "LIBRARY ACCESS"
                             size: Theme.fontBody
                         }
+                        // "FUZZY MATCH" once the user has typed something, else "LISTED".
                         Label {
                             id: matchLabel
                             anchors { bottom: parent.bottom; left: parent.left; margins: Theme.labelPadding }
@@ -154,6 +258,9 @@ PanelWindow {
         }
 
         // ---- right: search + results inside a hairline frame --------------
+        // `well` is the outlined area to the right of the column. Its top edge is
+        // 24 px above the header's bottom, so it tucks up beside the header's
+        // title area; the +12 px on x leaves a gap after the column.
         Rectangle {
             id: well
             x: Theme.columnWidth + Theme.px(12)
@@ -172,6 +279,10 @@ PanelWindow {
                 color: Theme.slate700
                 size: Theme.fontLabel
             }
+            // TextInput is Qt's bare single-line text field (no frame, no styling),
+            // which is why the caption, underline and placeholder are separate
+            // items. The search is driven by its `text` property (see `results`).
+            // Items below align to the caption's left edge via `searchCaption.left`.
             TextInput {
                 id: query
                 anchors { left: searchCaption.left; right: parent.right; rightMargin: Theme.px(28) }
@@ -179,14 +290,21 @@ PanelWindow {
                 color: Theme.coral
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.font(40)
+                // Display only: `text` keeps the case typed; Apps.search lowercases it.
                 font.capitalization: Font.AllUppercase
                 cursorDelegate: Rectangle { width: Theme.px(3); color: Theme.coral }
                 selectByMouse: true
+                // Any edit: jump back to the best (first) match.
                 onTextChanged: root.select(0)
 
+                // Keys.onPressed: raw key handler for this item. `event.key` is a
+                // Qt.Key_* code. Handled keys set `event.accepted = true` (after the
+                // switch) so nothing else sees them; `default: return` skips that,
+                // leaving ordinary characters and Backspace to the TextInput itself.
                 Keys.onPressed: event => {
                     switch (event.key) {
                     case Qt.Key_Escape: root.close(); break
+                    // Return is the main key, Enter the keypad one; both launch.
                     case Qt.Key_Return:
                     case Qt.Key_Enter: root.launchCurrent(); break
                     case Qt.Key_Down: root.select(list.currentIndex + 1); break
@@ -194,12 +312,14 @@ PanelWindow {
                     case Qt.Key_PageDown: root.select(list.currentIndex + 8); break
                     case Qt.Key_PageUp: root.select(list.currentIndex - 8); break
                     case Qt.Key_Tab: root.cycleGroup(1); break
+                    // Shift+Tab arrives as Key_Backtab, not Key_Tab.
                     case Qt.Key_Backtab: root.cycleGroup(-1); break
                     default: return
                     }
                     event.accepted = true
                 }
 
+                // Placeholder: a child of the TextInput, shown only while it is empty.
                 Label {
                     visible: query.text === ""
                     anchors.verticalCenter: parent.verticalCenter
@@ -208,6 +328,7 @@ PanelWindow {
                     size: Theme.font(40)
                 }
             }
+            // Line under the search field, 6 px below it.
             Rectangle {
                 id: underline
                 anchors { left: searchCaption.left; right: parent.right; rightMargin: Theme.px(28) }
@@ -216,6 +337,10 @@ PanelWindow {
                 color: Theme.slate700
             }
 
+            // ListView shows a scrollable list, creating delegates only for the rows
+            // that are on screen. `model` is the JS array of results; each delegate
+            // gets one entry as `modelData`. Filling the space below the underline
+            // is done with anchors on three sides plus margins.
             ListView {
                 id: list
                 anchors {
@@ -226,9 +351,14 @@ PanelWindow {
                 clip: true
                 spacing: Theme.gap
                 model: root.results
+                // StopAtBounds: no elastic overscroll. highlightMoveDuration 0: any
+                // follow-the-current-item movement is instant, not animated.
                 boundsBehavior: Flickable.StopAtBounds
                 highlightMoveDuration: 0
 
+                // `currentIndex` is the keyboard selection (set by root.select());
+                // the attached property ListView.isCurrentItem tells each delegate
+                // whether it is that row.
                 delegate: Rectangle {
                     id: row
                     required property var modelData
@@ -241,6 +371,9 @@ PanelWindow {
                     border.width: current ? 0 : Theme.borderWidth
                     border.color: Theme.slate700
 
+                    // Icon is loaded in the background at exactly 32 px (`sourceSize`
+                    // limits the decode size). Apps.iconSource resolves a theme icon
+                    // name or absolute path to a URL.
                     Image {
                         id: icon
                         x: Theme.px(12)
@@ -250,6 +383,7 @@ PanelWindow {
                         source: Apps.iconSource(row.modelData.icon)
                         asynchronous: true
                     }
+                    // Blue outline stands in until the icon is loaded (or if it has none).
                     Rectangle {
                         visible: icon.status !== Image.Ready
                         anchors.fill: icon
@@ -257,6 +391,9 @@ PanelWindow {
                         border.width: Theme.borderWidth
                         border.color: Theme.blue
                     }
+                    // Row text: name (at most 45% of the row), then description
+                    // filling the space up to the right-aligned decorative code.
+                    // `baseline` anchors line the three texts up on one baseline.
                     Label {
                         id: name
                         anchors { left: icon.right; leftMargin: Theme.px(16); verticalCenter: parent.verticalCenter }
@@ -282,6 +419,8 @@ PanelWindow {
                         size: Theme.fontLabel
                         color: row.current ? Theme.black : Theme.slate700
                     }
+                    // Whole row is clickable; hover feeds the row colour above
+                    // (`mouse.containsMouse`). Clicking selects the row, then launches it.
                     MouseArea {
                         id: mouse
                         anchors.fill: parent
@@ -291,6 +430,7 @@ PanelWindow {
                     }
                 }
 
+                // Empty-state message (centred in the list area).
                 Label {
                     visible: list.count === 0
                     anchors.centerIn: parent

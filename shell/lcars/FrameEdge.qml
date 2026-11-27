@@ -17,6 +17,17 @@ import QtQuick.Layouts
 // slid out (`peeked`).
 //
 // Without an elbow (secondary screens) the rail and panel start with pill caps.
+//
+// Structure, back to front: a black strip behind the rail; the panel (a clipped area
+// holding its own black background, the hairline and the RowLayout with the content);
+// the rail; the elbow; and the elbow's click area. The panel is *clipped* at the rail's
+// inner edge, so when it slides toward the rail it appears to go behind it.
+//
+// QML primer: `property Component elbowExtra` takes a *component definition* (a piece
+// of QML not yet instantiated); the Elbow's `Loader` creates it on demand. `default
+// property alias content: panel.data` forwards children written inside `FrameEdge { }`
+// to the panel. `signal` declares an event; `onAppletClicked` etc. are its handlers.
+// `readonly property` values are bindings that other code can read but not set.
 Item {
     id: root
 
@@ -34,6 +45,8 @@ Item {
     readonly property bool elbowHovered: elbowArea.containsMouse
     readonly property bool elbowPressed: elbowArea.pressed
 
+    // Set by Frame.qml: how far the edge has collapsed into rails, and which applet (if
+    // any) is currently slid out.
     property real collapse: 0                    // 0 = full frame, 1 = rails only
     property var peeked: null                    // the applet slid out in Rails mode
 
@@ -46,10 +59,11 @@ Item {
     readonly property int appletBleed: rail.applets.length > 0 ? Theme.appletMargin : 0
 
     readonly property bool isTop: edge === "top"
-    readonly property int panelInset: Theme.px(30)
+    readonly property int panelInset: Theme.px(30)      // gap between the left column and the panel content
     // The elbow keeps its width so the rail doesn't move; only the vertical arm narrows.
     readonly property int elbowWidth: Theme.columnWidth + Theme.elbowArm
 
+    // Linear blend between a (collapse = 0) and b (collapse = 1); used for the elbow morph.
     function mix(a: real, b: real): real { return a + (b - a) * collapse }
 
     implicitWidth: 800
@@ -64,6 +78,8 @@ Item {
     }
 
     // The panel slides behind the rail, so it's clipped at the rail's inner edge.
+    // (`clip: true` hides everything drawn outside this Item's rectangle, and also
+    // stops pointer events from reaching hidden parts.)
     Item {
         id: panelClip
         y: root.isTop ? Theme.railThickness : 0
@@ -79,6 +95,9 @@ Item {
             color: Theme.black
         }
 
+        // The thin line separating the panel from the application area; fades out as the
+        // panel collapses. For the top edge it sits on the panel's lower side, for the
+        // bottom edge on its upper side.
         Rectangle {
             visible: root.hairline
             opacity: 1 - root.collapse
@@ -89,6 +108,9 @@ Item {
             color: Theme.hairline
         }
 
+        // The applets live here: a row laid out left to right with Theme.gap between them.
+        // Its x/width are shifted by appletBleed so the *content* keeps its place even
+        // though each applet is wider than its content (by appletMargin on each side).
         RowLayout {
             id: panel
             x: root.elbow ? Theme.columnWidth + root.panelInset - root.appletBleed : 0
@@ -97,13 +119,17 @@ Item {
             height: Theme.rowHeight
             spacing: Theme.gap
 
-            // What an Applet needs to know (see Applet.qml).
+            // What an Applet needs to know (see Applet.qml): its parent is this RowLayout,
+            // so it reads these properties through `parent`.
             readonly property real collapse: root.collapse
             readonly property var peeked: root.peeked
+            // How far (in px, along y) an applet must move to be fully behind the rail:
+            // up for the top edge, down for the bottom edge.
             function hiddenOffset(a: Item): real {
                 return root.isTop ? -(y + a.y + a.height) : panelClip.height - (y + a.y)
             }
 
+            // Secondary screens have no elbow: a leading pill with the output name instead.
             Pill {
                 visible: !root.elbow
                 leftCap: true
@@ -114,19 +140,27 @@ Item {
         }
     }
 
+    // The rail follows the panel's applets (applet mode) when there is an elbow; secondary
+    // screens use the standard decorative segments, starting with a left cap over the lead pill.
+    // It starts where the elbow ends (plus a gap), so it never moves when the elbow narrows.
     Rail {
         id: rail
         x: root.elbow ? root.elbowWidth + Theme.gap : 0
         y: root.isTop ? 0 : root.height - height
         width: root.width - x
         appletPanel: root.elbow ? panel : null
+        // The panel sits inside panelClip, which is offset from the rail's parent.
         panelOrigin: Qt.point(panelClip.x + panel.x, panelClip.y + panel.y)
+        // Only in Rails mode do clicks on a segment slide its applet out.
         interactive: root.collapse > 0.99
         onAppletClicked: applet => root.appletClicked(applet)
         segments: root.elbow ? root.segments
                              : [{ width: 120, color: Theme.slate500, cap: "left" }].concat(root.segments)
     }
 
+    // The corner piece. Its vertical arm narrows (columnWidth) and its radii shrink as the
+    // edge collapses, and its text fades out in the first half of the collapse. Its width and
+    // height stay constant, which is what keeps the rail and the left rail where they are.
     Elbow {
         id: elbowShape
         visible: root.elbow
@@ -139,6 +173,8 @@ Item {
         columnWidth: root.mix(Theme.columnWidth, Theme.railThickness)
         outerRadius: root.mix(Theme.elbowOuterRadius, Theme.railOuterRadius)
         innerRadius: root.mix(Theme.elbowInnerRadius, Theme.railInnerRadius)
+        // `elbowExtra` (e.g. the stardate and clock) is instantiated inside the elbow's
+        // text column.
         Loader { anchors.right: parent.right; sourceComponent: root.elbowExtra }
         width: root.elbowWidth
         height: root.height
@@ -160,6 +196,8 @@ Item {
         onClicked: root.elbowClicked()
 
         // Only the L (vertical arm + rail-side arm), not the empty inner corner.
+        // `containmentMask` lets a custom object decide whether a point is "inside" the
+        // MouseArea, so hover and clicks ignore the empty area inside the L.
         containmentMask: QtObject {
             function contains(p: point): bool {
                 return p.x < elbowShape.columnWidth
