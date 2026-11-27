@@ -11,7 +11,6 @@ Scope {
 
     required property ShellScreen modelData
     property bool primary: false
-    signal toggleGallery
 
     // Top and bottom are declared before the left column so their exclusive
     // zones are applied first and the column fits between them.
@@ -108,7 +107,7 @@ Scope {
             screen: frame.modelData
             edge: "left"
             fullSize: Theme.columnZone
-            fullContent: Component { LeftColumn { onGalleryRequested: frame.toggleGallery() } }
+            fullContent: Component { LeftColumn {} }
             railContent: Component { LeftRail {} }
         }
     }

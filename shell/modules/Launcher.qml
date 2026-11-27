@@ -77,7 +77,7 @@ PanelWindow {
             elbowLabel: "ACCESS"
             title: "APPLICATION ACCESS / RETRIEVAL"
             subtitle: "USER AUTHORIZATION CODE ACCEPTED"
-            counter: Apps.apps.length + " ENTRIES"
+            counter: Apps.entries.length + " ENTRIES"
         }
 
         // ---- left column: categories, library panel, actions --------------
@@ -231,7 +231,7 @@ PanelWindow {
 
                 delegate: Rectangle {
                     id: row
-                    required property DesktopEntry modelData
+                    required property var modelData
                     required property int index
                     readonly property bool current: ListView.isCurrentItem
 

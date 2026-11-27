@@ -9,7 +9,7 @@ Item {
     // The left window starts below the top edge's exclusive zone, which is
     // frameEdgeHeight in full mode but railZone here. Offset by the difference
     // so the block lands where the full-mode AUTOHIDE button is.
-    readonly property int toggleY: Theme.autohideY + Theme.frameEdgeHeight - Theme.railZone
+    readonly property int toggleY: Theme.autohideY(Monitors.count) + Theme.frameEdgeHeight - Theme.railZone
     // Blocks start and stop one gap away from the top and bottom elbows.
     readonly property int upperEnd: toggleY - Theme.gap
     readonly property int whiteHeight: (upperEnd - 2 * Theme.gap) * 0.68

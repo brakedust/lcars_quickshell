@@ -27,7 +27,7 @@ Last updated: 2026-11-26.
 | Phase 3 — Clock / stardate (top-left elbow) | ✅ done | `b9b4578` | *Phases → Phase 3* |
 | Notifications (minimal) — pulled forward from Phase 6 | ✅ done | `ff80a1c` | *Phases → Notifications (minimal)* |
 | Phase 6a — App launcher + window switcher + task row | ✅ done | `5a48765` | *Phases → Phase 6* |
-| Phase 4 — System readouts | ⏸ deferred | — | after the launcher/switcher |
+| Phase 4 — System readouts | 🟡 in progress | — | Readouts + GPU/CPU TEMP/DISK + monitor picker built and checked live; PWR battery path untested (no battery) |
 | Phase 5 — Media / audio | 🟡 in progress | `caeae9c` | Top-bar transport + volume/mute built; needs live check |
 | Phase 6b — Drop-down terminal (tmux) | ⬜ todo | — | |
 | Phase 6c — Notifications: history, DND, grouping | ⬜ todo | — | |
@@ -683,8 +683,8 @@ only drops the *viewer*; the tab reattaches on reload. tmux 3.8 is installed.
 | `Box.qml`       | Outlined / filled box with right-aligned label (outline/panel/highlight/primary) |
 | `Hairline.qml`  | Thin frame line with rounded inner corner + scroll mark       |
 | `Keypad.qml`    | Grid of small outlined buttons (desktops, quick actions)      |
-| `Readout.qml`   | Label + value pair, optional code number (phase 4)            |
-| `Gauge.qml`     | Segmented horizontal bar gauge (phase 4)                      |
+| `Readout.qml`   | Slate panel: label, coral value, optional `Gauge`, dim detail line, free `content` area (phase 4) |
+| `Gauge.qml`     | Segmented horizontal meter: `level` 0..1 over `cells` equal cells (phase 4) |
 
 ## Phases
 
@@ -821,12 +821,97 @@ must own `org.freedesktop.Notifications` from the start.**
 
 ### Phase 4 — System readouts
 
-**Deferred (2026-11-26)** — app launcher + switcher come first.
-- `Readout`, `Gauge` components.
-- **Decision:** sidebar blocks show both a segmented meter and the numeric
-  value (as in `desktop-frame.svg`).
-- CPU, memory (`/proc/stat`, `/proc/meminfo` via `FileView`),
-  battery (`UPower`), network status.
+**Status (2026-11-26):** built, checked live on the desktop (CPU/MEM/NET
+respond to load; PWR shows the no-battery state). Panels follow
+`mockups/ver03/desktop-frame.svg`: label top-left (slate), value top-right
+(coral), a 10-cell segmented meter, and a dim detail line bottom-right.
+**Decision:** panels show both the meter and the number.
+
+**As built:**
+- `lcars/Gauge.qml` — `level` (0..1) lit across `cells` (default 10) equal
+  cells that fill the width (cell gap `meterCellGap`); lit = blue, empty =
+  `slate700`, red when the panel's `alert` is set.
+- `lcars/Readout.qml` — `label`, `value`, `level` (< 0 hides the meter),
+  `alert`, `detail`; the default `content` slot is the area under the title row
+  (NET puts its DN/UP lines there). Height `readoutHeight`.
+- `services/SystemStats.qml` (singleton) — one 2 s timer, polling only while
+  `users > 0` (`LeftColumn` does `users++` on creation and `users--` on
+  destruction, so nothing is read in Rails/Hidden mode). Reads files with a
+  blocking `FileView` (`reload()` + `text()`), no processes spawned.
+
+| Panel | Source | Value / meter | Detail line |
+|---|---|---|---|
+| CPU | `/proc/stat` first line; busy = Σ(user…steal) − idle − iowait, as a delta between samples | busy share, % | `LOAD x.xx` (1-min, `/proc/loadavg`) |
+| MEM | `/proc/meminfo`: `MemTotal`, `MemAvailable` | (total − available)/total, % | `used / total GB` (binary GB, 1 decimal) |
+| PWR | `Quickshell.Services.UPower` `displayDevice` | battery % + meter; no battery → `AC` with a full meter | `AC · CHARGING` / `AC · FULL` / `BATT · 2H 10M` / `MAINS · NO BATTERY` |
+| NET | `/proc/net/route` (default-route interface with the lowest metric), `/proc/net/dev` byte deltas | link type: `WLAN` (`wl*`), `ETH` (`en*`/`eth*`), `VPN` (`tun*`/`wg*`/`tailscale*`), else the name; `OFFLINE` without a default route | interface name; `DN`/`UP` lines in blue (`B/S`, `KB/S`, `MB/S`) |
+
+- Meter turns red at ≥ 90 % (CPU, MEM) and when discharging at ≤ 20 % (PWR).
+- Rates/CPU need two samples, so the first tick after start (or after the
+  interface changes) shows `—`/0 %.
+- NET uses `/proc` rather than `Quickshell.Networking` (S14 workaround).
+- The mockup's decorative codes (`11-0400`, `04-11`) were replaced by real
+  data in the detail line.
+- Unverified: `UPowerDevice.percentage` is treated as a 0..1 fraction (as most
+  Quickshell configs do); this desktop has no battery to confirm. If a laptop
+  shows `1%` at full charge, divide by 100 in `SystemStats.power`.
+- Layout gotcha: Antonio's natural line height makes two 13 px NET lines
+  overflow the 62 px panel — the lines get an explicit 14 px height.
+
+**Selectable monitors (2026-11-26):** the left column shows a user-chosen
+subset of a registry of monitors, picked in a live "applet" window.
+
+- `services/Monitors.qml` (singleton) — registry (`all`, display order = registry
+  order: `cpu`, `mem`, `pwr`, `net`, `gpu`, `cputemp`, `disk`), `available(id)`,
+  `offered` (available ones), `selected` (valid + available ids in registry
+  order, capped at `max` = 5), `toggle(id)` (returns false when the cap blocks
+  adding), and `view(id)` → `{ label, value, level, alert, detail, lines }`
+  for a `Readout`. `view` only reads `SystemStats`, so bindings stay live.
+- Selection is **state**, not config: `monitors` in
+  `$XDG_STATE_HOME/lcars/state.json` (a list of ids), via
+  `Config.monitorIds` / `Config.setMonitorIds()`. Missing key → default
+  `["cpu","mem","pwr","net"]`. Unknown/unavailable ids are ignored.
+- `modules/MonitorReadout.qml` — a `Readout` bound to `Monitors.view(monitorId)`;
+  used by both the left column (a `Repeater` over `Monitors.selected`) and the
+  picker.
+- `modules/MonitorPicker.qml` — `FloatingWindow` (like the gallery) with one
+  live card per *available* monitor: click toggles it; blue outline + `SHOWN`
+  when on the bar, dimmed + `HIDDEN` when off; at the cap a red
+  "LIMIT REACHED" notice shows for 2.5 s. It bumps `SystemStats.users`, so it
+  keeps polling while open. No reordering: the column uses registry order.
+- Opening: launcher → **LCARS** group → *LCARS Monitors* (also found by
+  searching "monitors", "gpu", …), or `qs ipc -c lcars call monitors
+  open|close|toggle`. Scripting: `monitors selected` prints the ids,
+  `monitors set cpu,gpu,disk` replaces the selection.
+- Launcher **LCARS group** (`Apps.lcarsEntries`): the shell's own tools as
+  entries with the same fields as a `DesktopEntry` plus `lcars: true` and a
+  `run()` callback (`Apps.launch` calls it instead of `kioclient`). Entries:
+  *LCARS Monitors* and *LCARS Gallery* (the GALLERY button left the left
+  column; `qs ipc -c lcars call gallery toggle` still works). They also show
+  under ALL and in search. Floating-window state lives in `Overlays`
+  (`galleryOpen`, `monitorsOpen`); `shell.qml` loads the windows with
+  `LazyLoader`.
+- Layout: the monitor strip is hidden when nothing is selected, and the rail's
+  AUTOHIDE block follows the count — `Theme.autohideY(n)` replaced the fixed
+  4-panel constant (`LeftRail` passes `Monitors.count`).
+
+**New monitors and where their data comes from** (`SystemStats`):
+
+| Monitor | Source | Value / meter | Detail |
+|---|---|---|---|
+| GPU | AMD amdgpu sysfs: `/sys/class/drm/card?/device/{gpu_busy_percent,mem_info_vram_used,mem_info_vram_total}`; temperature = hwmon `temp*` labelled `junction` under that device | busy % | `31°C · 0.7/8.0 GB`; red at ≥ 90 % busy or ≥ 90 °C |
+| CPU TEMP | hwmon of `k10temp`/`coretemp`/`zenpower`, the `temp*` labelled `Tctl`/`Tdie`/`Package id 0` | °C, meter = °C/100 | sensor label; red at ≥ 85 °C |
+| DISK | `df -P -B1 /` every 30 s (no /proc file; needs statvfs) | used share of `/` | `172 / 929 GB` (binary GB); red at ≥ 90 % |
+
+- hwmon and card numbers change between boots, so a one-shot `sh` discovery
+  script runs at startup and reports the paths; a monitor whose files aren't
+  found is `available() == false` and simply isn't offered (NVIDIA/Intel GPUs
+  are not supported — NVIDIA would need `nvidia-smi`).
+- Sampling covers every monitor whenever `users > 0`, selected or not (the
+  picker needs them all); the cost is a handful of small sysfs reads per 2 s.
+
+- Not done: Rails-mode readouts in the left strip (see *Auto-hide*), per-core
+  or temperature/disk readouts.
 
 ### Phase 5 — Media / audio
 - Volume + mute via `Quickshell.Services.Pipewire`. No volume OSD (the
@@ -834,7 +919,8 @@ must own `org.freedesktop.Notifications` from the start.**
   right `+` boxes under the readout, 5% steps.
 - Now-playing + transport controls via `Quickshell.Services.Mpris`, in the
   top bar (`modules/MediaControls.qml`).
-- GALLERY moved to the left column under AUTOHIDE (interim placement).
+- GALLERY moved to the left column under AUTOHIDE (interim placement), then into the
+  launcher's LCARS group (Phase 4, selectable monitors).
 
 ### Phase 6 — Notifications, app launcher, drop-down terminal
 

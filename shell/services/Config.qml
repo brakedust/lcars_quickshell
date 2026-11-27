@@ -39,6 +39,9 @@ Singleton {
     function setFrameMode(mode: string): void {
         if (["full", "rails", "hidden"].includes(mode)) st.frameMode = mode
     }
+    // Left-column monitor ids, in selection order of the registry (services/Monitors.qml).
+    readonly property var monitorIds: Array.isArray(st.monitors) ? st.monitors : ["cpu", "mem", "pwr", "net"]
+    function setMonitorIds(ids: var): void { st.monitors = ids }
     // Full ↔ autohide (rails or hidden, per config). From an autohidden frame, back to full.
     function toggleAutohide(): void {
         setFrameMode(frameMode === "full" ? autohideMode : "full")
@@ -81,6 +84,7 @@ Singleton {
         JsonAdapter {
             id: st
             property string frameMode: "full"
+            property var monitors: null
         }
     }
 }

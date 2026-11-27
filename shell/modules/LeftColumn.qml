@@ -4,36 +4,21 @@ import qs.lcars
 import qs.services
 
 // Left column of the primary screen's frame (mockups/ver03/desktop-frame.svg).
-// Phase 2 fills the structure; readouts arrive in Phase 4, the desktops keypad
-// in Phase 7. The AUTOHIDE toggle is live.
+// Readouts are live (Phase 4); the desktops keypad arrives in Phase 7.
 Item {
     id: root
 
-    signal galleryRequested
-
-    // Placeholder readout panel: label left, value right.
-    component Readout: Rectangle {
-        property string label
-        property string value: "—"
-        Layout.fillWidth: true
-        Layout.preferredHeight: Theme.readoutHeight
-        color: Theme.slate900
-        Label {
-            x: Theme.labelPadding; y: Theme.labelPadding
-            text: parent.label; size: Theme.fontBody
-        }
-        Label {
-            anchors { right: parent.right; rightMargin: Theme.labelPadding; top: parent.top; topMargin: Theme.labelPadding / 2 }
-            text: parent.value; color: Theme.coral; size: Theme.fontValue
-        }
-    }
+    // The service polls only while a column exists.
+    Component.onCompleted: SystemStats.users++
+    Component.onDestruction: SystemStats.users--
 
     ColumnLayout {
         anchors { fill: parent; topMargin: Theme.gap; bottomMargin: Theme.gap; rightMargin: Theme.columnZone - Theme.columnWidth }
         spacing: Theme.gap
 
-        // System monitors (filled in Phase 4).
+        // System monitors (services/Monitors.qml; chosen in the LCARS MONITORS picker).
         RowLayout {
+            visible: Monitors.count > 0
             spacing: Theme.gap
             Layout.fillWidth: true
             // Fixed height, not fillHeight: a stretching child makes the whole
@@ -43,10 +28,14 @@ Item {
                 id: monitors
                 spacing: Theme.gap
                 Layout.fillWidth: true
-                Readout { label: "CPU" }
-                Readout { label: "MEM" }
-                Readout { label: "PWR" }
-                Readout { label: "NET" }
+                Repeater {
+                    model: Monitors.selected
+                    MonitorReadout {
+                        required property string modelData
+                        monitorId: modelData
+                        Layout.fillWidth: true
+                    }
+                }
             }
         }
 
@@ -60,15 +49,6 @@ Item {
             activeColor: Theme.blue
             cornerRadius: Theme.px(Config.barButtonRadius, 0)
             onClicked: Config.toggleAutohide()
-        }
-
-        Button {
-            Layout.fillWidth: true
-            implicitHeight: Theme.keypadCellHeight
-            label: "GALLERY"
-            labelSize: Theme.fontBody
-            cornerRadius: Theme.px(Config.barButtonRadius, 0)
-            onClicked: root.galleryRequested()
         }
 
         RowLayout {

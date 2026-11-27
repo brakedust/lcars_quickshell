@@ -10,8 +10,6 @@ import qs.services
 ShellRoot {
     id: root
 
-    property bool galleryOpen: Quickshell.env("LCARS_GALLERY") === "1"
-
     // Primary screen: config.primaryScreen by output name, else the first screen.
     readonly property string primaryName: {
         const names = Quickshell.screens.map(s => s.name)
@@ -36,14 +34,20 @@ ShellRoot {
         model: Quickshell.screens
         Frame {
             primary: modelData.name === root.primaryName
-            onToggleGallery: root.galleryOpen = !root.galleryOpen
         }
     }
 
     LazyLoader {
-        active: root.galleryOpen
+        active: Overlays.galleryOpen
         Gallery {
-            onVisibleChanged: if (!visible) root.galleryOpen = false
+            onVisibleChanged: if (!visible) Overlays.galleryOpen = false
+        }
+    }
+
+    LazyLoader {
+        active: Overlays.monitorsOpen
+        MonitorPicker {
+            onVisibleChanged: if (!visible) Overlays.monitorsOpen = false
         }
     }
 
@@ -62,9 +66,19 @@ ShellRoot {
 
     IpcHandler {
         target: "gallery"
-        function toggle(): void { root.galleryOpen = !root.galleryOpen }
-        function open(): void { root.galleryOpen = true }
-        function close(): void { root.galleryOpen = false }
+        function toggle(): void { Overlays.galleryOpen = !Overlays.galleryOpen }
+        function open(): void { Overlays.galleryOpen = true }
+        function close(): void { Overlays.galleryOpen = false }
+    }
+
+    IpcHandler {
+        target: "monitors"
+        function toggle(): void { Overlays.monitorsOpen = !Overlays.monitorsOpen }
+        function open(): void { Overlays.monitorsOpen = true }
+        function close(): void { Overlays.monitorsOpen = false }
+        function selected(): string { return Monitors.selected.join(",") }
+        // Scripting: `qs ipc -c lcars call monitors set cpu,gpu,disk`
+        function set(ids: string): void { Config.setMonitorIds(ids.split(",").filter(i => i !== "")) }
     }
 
     // Meta+Space (session/lcars-launcher.desktop) and the ACCESS elbow.
