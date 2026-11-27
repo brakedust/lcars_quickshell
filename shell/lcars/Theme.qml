@@ -35,6 +35,7 @@ Singleton {
     readonly property color black: "#000000"
 
     // ---- metrics (scaled) -------------------------------------------------
+    readonly property int appletMargin: px(8, 3)    // applet content → its rail segment edge
     readonly property int rowHeight: px(40, 24)
     readonly property int railGap: px(10, 4)       // rail → panel content
     readonly property int columnWidth: px(150, 80)
@@ -54,9 +55,10 @@ Singleton {
     readonly property int readoutHeight: px(62, 36)
     readonly property int keypadCellWidth: px(58, 30)
     readonly property int keypadCellHeight: px(28, 18)
-    // Top of the AUTOHIDE button in the left column (below `n` monitors); the
-    // rail's blue block sits at the same height. Keep in sync with LeftColumn.
-    function autohideY(n: int): int { return n > 0 ? (n + 1) * gap + n * readoutHeight : gap }
+    // Top of the AUTOHIDE button in the left column (below the monitors applet
+    // holding `n` monitors); the Rails-mode blue block sits at the same height.
+    // Keep in sync with LeftColumn.
+    function autohideY(n: int): int { return n > 0 ? (n + 1) * gap + n * readoutHeight + 2 * appletMargin : gap }
     readonly property int meterCellWidth: px(9, 4)
     readonly property int meterCellHeight: px(10, 4)
     readonly property int meterCellGap: px(3, 1)

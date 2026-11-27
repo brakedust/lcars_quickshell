@@ -260,6 +260,8 @@ code, and no Starfleet/Federation logos or other trademarks.
 | **frame** | Everything LCARS draws around the application (content) area: rails, panels and elbows, on every edge. | `modules/Frame.qml` |
 | **rail** | The thin (14 px, `railThickness`) segmented coloured strip along a screen edge — the same thing on the top, bottom and left edges. | `lcars/Rail.qml`; `Theme.railThickness`; `LeftRail.qml` |
 | **LCARS panel** (or just **panel**) | The area next to a rail that holds content (buttons, readouts, tasks). Top panel: media controls, session button. Bottom panel: running-application buttons. Left panel: system monitors. | `FrameEdge` content slot; `modules/LeftColumn.qml` |
+| **applet** | A self-contained group of controls inside a panel: media controls, session button, task row, the screen-info label (top panel, primary screen). Content plus `appletMargin` on each side. Not the picker/gallery windows — those are *tool windows*. | `lcars/Applet.qml`; `Theme.appletMargin` |
+| **applet segment** | The rail segment drawn over one applet, exactly as wide as the applet (so it overhangs the content by `appletMargin`). The rail pieces between applets are **filler segments**. | `Rail.spans` / `Rail.pieces` |
 | **elbow** | The L-shaped corner joining two rails/panels. | `lcars/Elbow.qml` |
 | **frame edge** | One top or bottom side of the frame: elbow + rail + panel + hairline. | `lcars/FrameEdge.qml` |
 | **left column** | The left side of the primary screen's frame: the **left rail** (vertical segments, `leftRailWidth`) beside the **left panel**, `columnWidth` wide in total (= the elbow's vertical arm). The AUTOHIDE button spans both. | `modules/LeftColumn.qml` |
@@ -271,6 +273,43 @@ for a whole panel (a **row** is one line of controls inside a panel,
 `Theme.rowHeight`), "strip" for the left rail. KDE's "task bar"/"top bar"
 as used for Plasma is unchanged. Config key: `panel.buttonRadius`
 (was `bar.buttonRadius`).
+
+**Applets and the rail (as built, 2026-11-26).** On the primary screen's top and
+bottom edges the rail follows the panel's applets:
+
+- Put content in `Applet { … }` inside a `FrameEdge`. The applet is
+  `holder.implicitWidth + 2 × appletMargin` wide (8 px base), height = the panel
+  row, optional `segmentColor` (default `slate300`). A child may use
+  `Layout.fillWidth`.
+- A `Rail` in **applet mode** (`appletPanel: <sibling panel>`) collects the
+  panel's visible applets (`Rail.applets`, children with `isApplet`) and turns
+  them into `spans` `{ start, length, color }` in its own coordinates. Bindings
+  track the applets' position, size and visibility, so segments move and resize
+  live (e.g. the bottom task segment grows with each window). `FrameEdge` and
+  `LeftColumn` both just set `appletPanel`.
+- `Rail` (applet mode) draws one `Pill` per applet at its exact position, a
+  `fillerColor` (`slate700`) segment in each gap ≥ 8 px (never narrower), and
+  closes the rail with a right-capped filler — or stretches the last applet
+  segment to the end when there's < 14 px left. Spans are clipped to the rail,
+  so an applet that starts under the elbow's arm gets a segment from the
+  elbow's end.
+- The panel starts and ends `appletMargin` further out when applets are
+  present, so applet *content* stays where it was; only the segment overhangs.
+- Edges without applets (secondary screens, overlays, Rails mode) keep the
+  standard decorative `segments`. Secondary screens' applets are not done yet
+  (the leading pill-cap segment would be the first applet segment).
+- `TaskRow` reports `implicitWidth = count × 190 + gaps` (no longer
+  `fillWidth`), so its applet segment hugs the buttons and shrinks when space
+  runs out; `Applet` is hidden when there are no tasks.
+- **Left column** uses the same mechanism with a `vertical` rail
+  (`leftRailWidth` wide, x = 0) beside the left panel (a `ColumnLayout` offset
+  by `leftRailWidth + gap`). Its applets are `Applet { vertical: true }`:
+  the **monitors** applet (white segment), **AUTOHIDE** and the keypad area
+  (`slate700`). AUTOHIDE has `margin: 0` and a transparent segment — the button
+  spans rail + panel, so the rail leaves a hole there. A vertical applet's
+  margin is along the rail's axis, so the monitors applet is `2 × appletMargin`
+  taller than its content; `Theme.autohideY(n)` includes it so the Rails-mode
+  blue block still lines up with the button. Vertical rails have no caps.
 
 ### Palette (sampled from the reference; `Theme` tokens)
 
@@ -698,6 +737,7 @@ only drops the *viewer*; the tab reattaches on reload. tmux 3.8 is installed.
 | `Pill.qml`      | Block with optional rounded left/right caps + label           |
 | `Button.qml`    | Interactive `Box`/`Pill`: normal/hover/pressed/active/primary/disabled |
 | `Rail.qml`      | Rail: run of segments with gaps; stretchable fillers (was `Bar.qml`) |
+| `Applet.qml`    | Panel applet: content + margin, `segmentColor`; the rail draws a segment over it |
 | `RailEdge.qml`  | Frame edge in Rails mode: small elbow + rail, no panel (was `Rail.qml`) |
 | `FrameEdge.qml` | Elbow + rail + panel (content slot) + hairline; `edge: top/bottom`, optional elbow (pill caps on secondary screens) |
 | `Box.qml`       | Outlined / filled box with right-aligned label (outline/panel/highlight/primary) |

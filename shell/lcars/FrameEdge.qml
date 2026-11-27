@@ -31,6 +31,9 @@ Item {
 
     default property alias content: panel.data
 
+    // With applets the panel starts/ends where their segments do, so the content stays put.
+    readonly property int appletBleed: rail.applets.length > 0 ? Theme.appletMargin : 0
+
     readonly property bool isTop: edge === "top"
     readonly property int panelInset: Theme.px(30)
 
@@ -79,16 +82,17 @@ Item {
         x: root.elbow ? elbowShape.width + Theme.gap : 0
         y: root.isTop ? 0 : root.height - height
         width: root.width - x
+        appletPanel: root.elbow ? panel : null
         segments: root.elbow ? root.segments
                              : [{ width: 120, color: Theme.slate500, cap: "left" }].concat(root.segments)
     }
 
     RowLayout {
         id: panel
-        x: root.elbow ? Theme.columnWidth + root.panelInset : 0
+        x: root.elbow ? Theme.columnWidth + root.panelInset - root.appletBleed : 0
         y: root.isTop ? Theme.railThickness + Theme.railGap
                       : root.height - Theme.railThickness - Theme.railGap - Theme.rowHeight
-        width: root.width - x - Theme.px(10)
+        width: root.width - x - Theme.px(10) + root.appletBleed
         height: Theme.rowHeight
         spacing: Theme.gap
 

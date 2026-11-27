@@ -13,8 +13,10 @@ Item {
 
     required property ShellScreen screen
 
-    Layout.fillWidth: true
     Layout.fillHeight: true
+    // Wants room for every button at full width; shrinks when the panel is short.
+    readonly property int count: tasks.count
+    implicitWidth: count === 0 ? 0 : count * Theme.px(190) + (count - 1) * Theme.gap
 
     TaskManager.VirtualDesktopInfo { id: desktops }
     TaskManager.TasksModel {

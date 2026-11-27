@@ -14,20 +14,32 @@ Item {
     Component.onCompleted: SystemStats.users++
     Component.onDestruction: SystemStats.users--
 
+    // Left rail: one segment beside each applet (white beside the monitors, slate
+    // beside the keypad area); AUTOHIDE is an applet without a segment because
+    // the button itself spans rail and panel.
+    Rail {
+        vertical: true
+        appletPanel: panel
+        x: 0
+        y: panel.y
+        width: Theme.leftRailWidth
+        height: panel.height
+    }
+
     ColumnLayout {
+        id: panel
         anchors { fill: parent; topMargin: Theme.gap; bottomMargin: Theme.gap; rightMargin: Theme.columnZone - Theme.columnWidth }
         spacing: Theme.gap
 
+        readonly property int panelInset: Theme.leftRailWidth + Theme.gap
+
         // System monitors (services/Monitors.qml; chosen in the LCARS MONITORS picker).
-        RowLayout {
+        Applet {
+            vertical: true
             visible: Monitors.count > 0
-            spacing: Theme.gap
-            Layout.fillWidth: true
-            // Fixed height, not fillHeight: a stretching child makes the whole
-            // row stretch, which pushed the monitors down the column.
-            Rectangle { Layout.preferredWidth: Theme.leftRailWidth; Layout.preferredHeight: monitors.implicitHeight; color: Theme.white }
+            segmentColor: Theme.white
+            Layout.leftMargin: panel.panelInset
             ColumnLayout {
-                id: monitors
                 spacing: Theme.gap
                 Layout.fillWidth: true
                 Repeater {
@@ -41,41 +53,43 @@ Item {
             }
         }
 
-        Button {
-            Layout.fillWidth: true
-            implicitHeight: Theme.keypadCellHeight
-            label: "AUTOHIDE"
-            labelSize: Theme.fontBody
-            primary: true
-            primaryColor: Theme.blue
-            activeColor: Theme.blue
-            cornerRadius: Theme.px(Config.panelButtonRadius, 0)
-            onClicked: Config.toggleAutohide()
+        // Spans the left rail and the panel, so no rail segment of its own.
+        Applet {
+            vertical: true
+            margin: 0
+            segmentColor: "transparent"
+            Button {
+                Layout.fillWidth: true
+                implicitHeight: Theme.keypadCellHeight
+                label: "AUTOHIDE"
+                labelSize: Theme.fontBody
+                primary: true
+                primaryColor: Theme.blue
+                activeColor: Theme.blue
+                cornerRadius: Theme.px(Config.panelButtonRadius, 0)
+                onClicked: Config.toggleAutohide()
+            }
         }
 
-        RowLayout {
-            spacing: Theme.gap
-            Layout.fillWidth: true
+        Applet {
+            vertical: true
+            segmentColor: Theme.slate700
+            Layout.leftMargin: panel.panelInset
             Layout.fillHeight: true
-            Rectangle { Layout.preferredWidth: Theme.leftRailWidth; Layout.fillHeight: true; color: Theme.slate700 }
-            ColumnLayout {
-                spacing: Theme.gap
+            Box {
+                Layout.fillWidth: true
+                Layout.preferredHeight: Theme.keypadCellHeight
+                label: "47-185"
+            }
+            Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                Box {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: Theme.keypadCellHeight
-                    label: "47-185"
-                }
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    color: Theme.slate900
-                    opacity: 0.45
-                    Label {
-                        anchors { right: parent.right; bottom: parent.bottom; margins: Theme.labelPadding }
-                        text: "26-217"; color: Theme.slate700; size: Theme.fontLabel
-                    }
+                Layout.topMargin: Theme.gap
+                color: Theme.slate900
+                opacity: 0.45
+                Label {
+                    anchors { right: parent.right; bottom: parent.bottom; margins: Theme.labelPadding }
+                    text: "26-217"; color: Theme.slate700; size: Theme.fontLabel
                 }
             }
         }

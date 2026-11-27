@@ -11,6 +11,8 @@ Scope {
 
     required property ShellScreen modelData
     property bool primary: false
+    readonly property string screenInfo: modelData.width + " × " + modelData.height
+                                         + (primary ? " · PRIMARY" : " · SECONDARY")
 
     // Top and bottom are declared before the left column so their exclusive
     // zones are applied first and the column fits between them.
@@ -67,14 +69,22 @@ Scope {
                     Layout.fillHeight: true
                     color: Theme.hairline
                 }
+                // Secondary screens keep the plain rail, so this label is only an applet on the primary.
                 Label {
-                    text: frame.modelData.width + " × " + frame.modelData.height
-                          + (frame.primary ? " · PRIMARY" : " · SECONDARY")
+                    visible: !frame.primary
+                    text: frame.screenInfo
                     size: Theme.fontItem
                 }
-                MediaControls { visible: frame.primary }
+                Applet {
+                    visible: frame.primary
+                    Label { text: frame.screenInfo; size: Theme.fontItem }
+                }
+                Applet { visible: frame.primary; MediaControls {} }
                 Item { Layout.fillWidth: true }
-                SessionButton { visible: frame.primary; cornerRadius: Theme.px(Config.panelButtonRadius, 0) }
+                Applet {
+                    visible: frame.primary
+                    SessionButton { cornerRadius: Theme.px(Config.panelButtonRadius, 0) }
+                }
             }
         }
         railContent: Component { RailEdge { edge: "top"; elbow: frame.primary } }
@@ -95,7 +105,10 @@ Scope {
                 onElbowClicked: Overlays.setLauncher(!Overlays.launcherOpen)
                 leadLabel: frame.modelData.name
 
-                TaskRow { screen: frame.modelData }
+                Applet {
+                    visible: tasks.count > 0
+                    TaskRow { id: tasks; screen: frame.modelData }
+                }
             }
         }
         railContent: Component { RailEdge { edge: "bottom"; elbow: frame.primary } }
