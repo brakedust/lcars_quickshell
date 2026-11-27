@@ -35,15 +35,14 @@ Singleton {
     readonly property color black: "#000000"
 
     // ---- metrics (scaled) -------------------------------------------------
-    readonly property int barThickness: px(14, 8)
     readonly property int rowHeight: px(40, 24)
-    readonly property int rowGap: px(10, 4)
+    readonly property int railGap: px(10, 4)       // rail → panel content
     readonly property int columnWidth: px(150, 80)
     readonly property int gap: px(6, 2)
     readonly property int elbowOuterRadius: px(32, 12)
     readonly property int elbowInnerRadius: px(14, 6)
     readonly property int elbowArm: px(72, 30)          // horizontal reach of an elbow beyond the column
-    readonly property int railThickness: px(14, 8)
+    readonly property int railThickness: px(14, 8)  // every rail, on every edge
     readonly property int railOuterRadius: px(20, 8)
     readonly property int railInnerRadius: px(8, 4)
     // Space a rail reserves (rail + small gap), i.e. the exclusive zone in Rails mode.
@@ -51,7 +50,7 @@ Singleton {
     // Exclusive zone of the left column in Full mode (column + gap to the hairline).
     readonly property int columnZone: columnWidth + px(10, 4)
     readonly property real borderWidth: Math.max(1, 1.5 * uiScale)
-    readonly property int stripWidth: px(12, 6)
+    readonly property int leftRailWidth: px(12, 6)   // left rail segments in the full left column and overlays
     readonly property int readoutHeight: px(62, 36)
     readonly property int keypadCellWidth: px(58, 30)
     readonly property int keypadCellHeight: px(28, 18)
@@ -63,8 +62,8 @@ Singleton {
     readonly property int meterCellGap: px(3, 1)
     readonly property int labelPadding: px(8, 4)
     readonly property int hairlineRadius: px(12, 4)
-    // Height of a frame edge: bar + gap + row + gap to the hairline.
-    readonly property int frameEdgeHeight: barThickness + rowGap + rowHeight + px(8, 2)
+    // Height of a frame edge: rail + gap + panel row + gap to the hairline.
+    readonly property int frameEdgeHeight: railThickness + railGap + rowHeight + px(8, 2)
 
     // ---- fonts ------------------------------------------------------------
     readonly property string fontFamily: "Antonio"

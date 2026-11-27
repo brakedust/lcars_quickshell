@@ -60,7 +60,7 @@ FloatingWindow {
 
             Section {
                 title: "ELBOW"
-                note: "ONE SHAPE, MIRRORED · COLUMN " + Theme.columnWidth + " · ARM " + Theme.barThickness
+                note: "ONE SHAPE, MIRRORED · COLUMN " + Theme.columnWidth + " · ARM " + Theme.railThickness
                       + " · R " + Theme.elbowOuterRadius + " / " + Theme.elbowInnerRadius
                 RowLayout {
                     spacing: Theme.px(40)
@@ -149,8 +149,8 @@ FloatingWindow {
             Section {
                 title: "BAR"
                 note: "STANDARD FRAME BAR · CUSTOM SEGMENTS WITH STRETCH FILLER"
-                Bar { Layout.fillWidth: true }
-                Bar {
+                Rail { Layout.fillWidth: true }
+                Rail {
                     Layout.fillWidth: true
                     thickness: Theme.rowHeight
                     segments: [

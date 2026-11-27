@@ -123,7 +123,7 @@ PanelWindow {
         OverlayHeader {
             id: header
             width: panel.width
-            columnWidth: Theme.stripWidth
+            columnWidth: Theme.leftRailWidth
             title: "ACTIVE PROCESS MONITOR"
             subtitle: "SELECT DESTINATION · "
                       + (desktops.desktopNames[desktops.desktopIds.indexOf(desktops.currentDesktop)] ?? "")
@@ -133,14 +133,14 @@ PanelWindow {
         // Thin strip continuing the elbow's arm down the left side.
         Rectangle {
             y: header.height + Theme.gap
-            width: Theme.stripWidth
+            width: Theme.leftRailWidth
             height: panel.height - y
             color: Theme.slate500
         }
 
         Rectangle {
             id: well
-            x: Theme.stripWidth + Theme.px(12)
+            x: Theme.leftRailWidth + Theme.px(12)
             y: header.height - Theme.px(24)
             width: panel.width - x
             height: panel.height - y
@@ -237,14 +237,14 @@ PanelWindow {
 
                         // Left strip: coral for the active window, dim for minimized.
                         Rectangle {
-                            width: Theme.stripWidth
+                            width: Theme.leftRailWidth
                             height: parent.height
                             color: cell.modelData.active ? Theme.coral
                                  : cell.modelData.minimized ? Theme.slate900 : Theme.slate500
                         }
                         Image {
                             id: icon
-                            x: Theme.stripWidth + Theme.px(14); y: Theme.px(14)
+                            x: Theme.leftRailWidth + Theme.px(14); y: Theme.px(14)
                             width: Theme.px(40); height: width
                             sourceSize: Qt.size(width, height)
                             source: root.iconFor(cell.modelData)

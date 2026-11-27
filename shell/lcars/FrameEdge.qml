@@ -2,14 +2,14 @@ import QtQuick
 import QtQuick.Layouts
 
 // One edge of the LCARS frame (mockups/ver03): an elbow whose horizontal arm
-// continues as a single segmented bar along the screen edge, a content row
-// next to it, and a hairline separating it from the application area.
+// continues as the edge's rail, an LCARS panel next to it that holds the
+// content, and a hairline separating it from the application area.
 // Top and bottom edges are mirror images.
 //
-// Children are placed in the content row (a RowLayout); use
+// Children are placed in the panel (a RowLayout); use
 // `Item { Layout.fillWidth: true }` to push items to the right.
 //
-// Without an elbow (secondary screens) the bar and row start with pill caps.
+// Without an elbow (secondary screens) the rail and panel start with pill caps.
 Item {
     id: root
 
@@ -21,7 +21,7 @@ Item {
     property Component elbowExtra: null           // custom content under the caption
     property color elbowColor: Theme.slate500
     property string leadLabel: ""                // pill-cap label when elbow is false
-    property var segments: bar.standard
+    property var segments: rail.standard
     property bool hairline: true
     property bool elbowInteractive: false         // emits elbowClicked, hover cursor
     readonly property bool elbowHovered: elbowArea.containsMouse
@@ -29,10 +29,10 @@ Item {
 
     signal elbowClicked
 
-    default property alias content: row.data
+    default property alias content: panel.data
 
     readonly property bool isTop: edge === "top"
-    readonly property int rowInset: Theme.px(30)
+    readonly property int panelInset: Theme.px(30)
 
     implicitWidth: 800
     implicitHeight: Theme.frameEdgeHeight
@@ -64,18 +64,18 @@ Item {
         cursorShape: Qt.PointingHandCursor
         onClicked: root.elbowClicked()
 
-        // Only the L (vertical arm + bar-side arm), not the empty inner corner.
+        // Only the L (vertical arm + rail-side arm), not the empty inner corner.
         containmentMask: QtObject {
             function contains(p: point): bool {
                 return p.x < Theme.columnWidth
-                    || (root.isTop ? p.y < Theme.barThickness
-                                   : p.y > elbowShape.height - Theme.barThickness)
+                    || (root.isTop ? p.y < Theme.railThickness
+                                   : p.y > elbowShape.height - Theme.railThickness)
             }
         }
     }
 
-    Bar {
-        id: bar
+    Rail {
+        id: rail
         x: root.elbow ? elbowShape.width + Theme.gap : 0
         y: root.isTop ? 0 : root.height - height
         width: root.width - x
@@ -84,10 +84,10 @@ Item {
     }
 
     RowLayout {
-        id: row
-        x: root.elbow ? Theme.columnWidth + root.rowInset : 0
-        y: root.isTop ? Theme.barThickness + Theme.rowGap
-                      : root.height - Theme.barThickness - Theme.rowGap - Theme.rowHeight
+        id: panel
+        x: root.elbow ? Theme.columnWidth + root.panelInset : 0
+        y: root.isTop ? Theme.railThickness + Theme.railGap
+                      : root.height - Theme.railThickness - Theme.railGap - Theme.rowHeight
         width: root.width - x - Theme.px(10)
         height: Theme.rowHeight
         spacing: Theme.gap

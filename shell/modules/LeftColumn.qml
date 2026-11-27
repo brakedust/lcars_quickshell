@@ -3,7 +3,9 @@ import QtQuick.Layouts
 import qs.lcars
 import qs.services
 
-// Left column of the primary screen's frame (mockups/ver03/desktop-frame.svg).
+// Left column of the primary screen's frame (mockups/ver03/desktop-frame.svg):
+// the left rail (vertical segments, Theme.leftRailWidth wide) beside the left
+// panel (monitors, keypad). AUTOHIDE spans both. Rails mode shows LeftRail.
 // Readouts are live (Phase 4); the desktops keypad arrives in Phase 7.
 Item {
     id: root
@@ -23,7 +25,7 @@ Item {
             Layout.fillWidth: true
             // Fixed height, not fillHeight: a stretching child makes the whole
             // row stretch, which pushed the monitors down the column.
-            Rectangle { Layout.preferredWidth: Theme.stripWidth; Layout.preferredHeight: monitors.implicitHeight; color: Theme.white }
+            Rectangle { Layout.preferredWidth: Theme.leftRailWidth; Layout.preferredHeight: monitors.implicitHeight; color: Theme.white }
             ColumnLayout {
                 id: monitors
                 spacing: Theme.gap
@@ -47,7 +49,7 @@ Item {
             primary: true
             primaryColor: Theme.blue
             activeColor: Theme.blue
-            cornerRadius: Theme.px(Config.barButtonRadius, 0)
+            cornerRadius: Theme.px(Config.panelButtonRadius, 0)
             onClicked: Config.toggleAutohide()
         }
 
@@ -55,7 +57,7 @@ Item {
             spacing: Theme.gap
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Rectangle { Layout.preferredWidth: Theme.stripWidth; Layout.fillHeight: true; color: Theme.slate700 }
+            Rectangle { Layout.preferredWidth: Theme.leftRailWidth; Layout.fillHeight: true; color: Theme.slate700 }
             ColumnLayout {
                 spacing: Theme.gap
                 Layout.fillWidth: true

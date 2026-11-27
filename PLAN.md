@@ -28,7 +28,7 @@ Last updated: 2026-11-26.
 | Notifications (minimal) — pulled forward from Phase 6 | ✅ done | `ff80a1c` | *Phases → Notifications (minimal)* |
 | Phase 6a — App launcher + window switcher + task row | ✅ done | `5a48765` | *Phases → Phase 6* |
 | Phase 4 — System readouts | ✅ done | `3321bb2` | Readouts + GPU/CPU TEMP/DISK + monitor picker built and checked live; PWR battery path untested (no battery) |
-| Phase 5 — Media / audio | 🟡 in progress | `caeae9c` | Top-bar transport + volume/mute built; needs live check |
+| Phase 5 — Media / audio | 🟡 in progress | `caeae9c` | Top-panel transport + volume/mute built; needs live check |
 | Phase 6b — Drop-down terminal (tmux) | ⬜ todo | — | |
 | Phase 6c — Notifications: history, DND, grouping | ⬜ todo | — | |
 | Phase 7 — Desktop completeness (tasks, keypad, tray, retract anim, peek) | ⬜ todo | — | |
@@ -253,6 +253,25 @@ owned, to avoid activating it), or the session disables the splash. Phase 1.
 slate-dominant, refined. We approximate the *aesthetic* only: no template
 code, and no Starfleet/Federation logos or other trademarks.
 
+### Terminology (decision, 2026-11-26)
+
+| Term | Meaning | Code |
+|---|---|---|
+| **frame** | Everything LCARS draws around the application (content) area: rails, panels and elbows, on every edge. | `modules/Frame.qml` |
+| **rail** | The thin (14 px, `railThickness`) segmented coloured strip along a screen edge — the same thing on the top, bottom and left edges. | `lcars/Rail.qml`; `Theme.railThickness`; `LeftRail.qml` |
+| **LCARS panel** (or just **panel**) | The area next to a rail that holds content (buttons, readouts, tasks). Top panel: media controls, session button. Bottom panel: running-application buttons. Left panel: system monitors. | `FrameEdge` content slot; `modules/LeftColumn.qml` |
+| **elbow** | The L-shaped corner joining two rails/panels. | `lcars/Elbow.qml` |
+| **frame edge** | One top or bottom side of the frame: elbow + rail + panel + hairline. | `lcars/FrameEdge.qml` |
+| **left column** | The left side of the primary screen's frame: the **left rail** (vertical segments, `leftRailWidth`) beside the **left panel**, `columnWidth` wide in total (= the elbow's vertical arm). The AUTOHIDE button spans both. | `modules/LeftColumn.qml` |
+| **Rails mode** | Frame mode where only the rails (and small elbows) remain; the panels are hidden. `full` = rails + panels, `hidden` = nothing. | `lcars/RailEdge.qml`, `modules/LeftRail.qml` |
+
+Words *not* to use for these: "bar" (old name of the rail — it still appears
+in older notes below, the `PlaceholderBar` file and the mockup SVGs), "row"
+for a whole panel (a **row** is one line of controls inside a panel,
+`Theme.rowHeight`), "strip" for the left rail. KDE's "task bar"/"top bar"
+as used for Plasma is unchanged. Config key: `panel.buttonRadius`
+(was `bar.buttonRadius`).
+
 ### Palette (sampled from the reference; `Theme` tokens)
 
 | Token      | Hex       | Use                                              |
@@ -271,9 +290,9 @@ code, and no Starfleet/Federation logos or other trademarks.
 
 ### Elements
 
-- **Frame edge (decision: single bar, no split band):** an elbow whose
-  horizontal arm continues as **one** segmented bar along the screen edge;
-  next to it a **content row** (label/value pairs, boxes) and a hairline
+- **Frame edge (decision: single rail, no split band):** an elbow whose
+  horizontal arm continues as **one** segmented rail along the screen edge;
+  next to it a **panel** (label/value pairs, boxes) and a hairline
   separating it from the application area. Top and bottom edges are mirror
   images (top-left elbow ↔ bottom-left elbow). The "split band" from ver01
   was rejected.
@@ -281,7 +300,7 @@ code, and no Starfleet/Federation logos or other trademarks.
   labels; **filled panels** (`slate900`) for readouts.
 - **Hairline frames** (1.5 px `hairline`) with a rounded inner corner around
   content regions; optional small `slate900` "scroll mark" on the left edge.
-- **Vertical strips** (`white` / `slate300` / `slate700`) beside column groups.
+- **Left rail** segments (`white` / `slate300` / `slate700`) beside the left panel's groups.
 - **Keypad grids** of small outlined buttons (desktops, quick actions).
 - **Segmented meters**: `blue` lit, `slate700` unlit, `red` past threshold.
 - Typography: Antonio, uppercase. Coral headlines, blue titles, blueDim
@@ -296,20 +315,20 @@ code, and no Starfleet/Federation logos or other trademarks.
 Base values in logical px at `uiScale` 1.0 (from the ver03 mockups). Every
 size = base × `uiScale` (× per-screen override). Physical sizes are rounded
 to whole px (except `borderWidth`); floors keep small scales usable
-(fonts ≥ 10, bar ≥ 8).
+(fonts ≥ 10, rail ≥ 8).
 
 | Token | Base | Used for |
 |---|---|---|
-| `barThickness` | 14 | single segmented bar (top/bottom) |
-| `rowHeight` | 40 | content rows, buttons, task boxes |
-| `rowGap` | 10 | bar→row; top frame = 14 + 10 + 40 + 8 = 72 |
-| `columnWidth` | 150 | left column (elbow vertical arm) |
+| `railThickness` | 14 | every rail (top, bottom, left in Rails mode) |
+| `rowHeight` | 40 | one row of controls in a panel: buttons, task boxes |
+| `railGap` | 10 | rail → panel content; top frame = 14 + 10 + 40 + 8 = 72 |
+| `columnWidth` | 150 | left column = left rail + left panel (elbow vertical arm) |
 | `gap` | 6 | between segments, boxes, panels |
 | `elbowOuterRadius` / `elbowInnerRadius` | 32 / 14 | full-frame corners |
-| `railThickness` / rail radii | 14 / 20, 8 | Rails mode |
+| rail radii | 20, 8 | Rails mode elbows |
 | `pillRadius` | ½ height | caps on secondary screens |
 | `borderWidth` | 1.5 | box outlines, hairlines |
-| `stripWidth` | 12 | vertical strips beside column groups |
+| `leftRailWidth` | 12 | left rail segments beside the left panel (full left column, overlays) |
 | `readoutHeight` | 62 | CPU/MEM/PWR/NET panels |
 | `keypadCell` | 58 × 28 | desktops keypad |
 | `meterCell` | 9 × 10, gap 3 | segmented meters |
@@ -325,21 +344,21 @@ Each design iteration gets a new `verNN/` folder (never overwrite an old one).
 
 - `ver01/` — first Picard-style pass (upper panel + split band). Superseded.
 - `ver02/`
-  - `desktop-frame.svg` — primary 1920×1080. Top: elbow + single bar + top
-    row (stardate · active window · TERMINAL toggle · date/clock · tray).
+  - `desktop-frame.svg` — primary 1920×1080. Top: elbow + single rail + top
+    panel (stardate · active window · TERMINAL toggle · date/clock · tray).
     Left column: CPU/MEM/PWR/NET readouts (meter + number), desktops keypad,
-    alert, codes. Bottom: ACCESS elbow (launcher) + row (tasks, now-playing,
-    transport, volume, session) + single bar. Notification popup. Dim
+    alert, codes. Bottom: ACCESS elbow (launcher) + panel (tasks, now-playing,
+    transport, volume, session) + single rail. Notification popup. Dim
     wallpaper credit bottom-right of the application area.
   - `dropdown-terminal.svg` — the primary frame with the drop-down terminal
     open (see *Drop-down terminal*).
-  - `secondary-screen.svg` — 2560×1080 (21:9): top row + bar and bottom row +
-    bar with pill caps; no left column.
+  - `secondary-screen.svg` — 2560×1080 (21:9): top panel + rail and bottom panel +
+    rail with pill caps; no left column.
   - `launcher.svg` — app launcher overlay (single-bar top edge).
   - `components.svg` — building blocks incl. the frame edge, states, palette.
 - `ver03/` — ver02 + auto-hide:
   - `desktop-frame.svg` — adds the **AUTOHIDE** toggle box in the left column.
-  - `autohide-rails.svg` — Rails mode: 14 px bars + 14 px left rail with
+  - `autohide-rails.svg` — Rails mode: 14 px rails + 14 px left rail with
     small elbows; blue rail segment = autohide indicator; maximized window
     fills the larger work area.
   - `autohide-hidden.svg` — Hidden mode: no frame, window fills the screen.
@@ -361,10 +380,10 @@ Each design iteration gets a new `verNN/` folder (never overwrite an old one).
 - **Per-screen overrides.** Config may override `uiScale`/metrics by output
   name (`DP-3`, `HDMI-A-1`), e.g. a 4K TV at scale 1 wanting `uiScale: 2`.
 - **No absolute coordinates.** Layout uses anchors + Row/Column layouts with
-  stretch fillers (the `Bar` filler), so the frame adapts to 16:9, 16:10,
+  stretch fillers (the `Rail` filler), so the frame adapts to 16:9, 16:10,
   21:9, 32:9 and portrait. Content that doesn't fit drops lower-priority
   segments (decorative fillers/codes first) rather than overflowing.
-- Radii scale with the bar thickness so elbows keep their proportions.
+- Radii scale with the rail thickness so elbows keep their proportions.
 
 ### Configuration file
 
@@ -380,7 +399,7 @@ by `shell/services/Config.qml`; every key is optional (defaults below):
                  "intervalMin": 30, "fixed": "" },
   "autohide": { "mode": "rails" },      // what AUTOHIDE switches to: rails | hidden
   "terminal": { "heightRatio": 0.5 },    // Phase 6
-  "bar": { "buttonRadius": 5 }          // top/bottom bar button corner radius (logical px)
+  "panel": { "buttonRadius": 5 }        // panel button corner radius (logical px)
 }
 ```
 
@@ -404,10 +423,10 @@ Shell-written state — `$XDG_STATE_HOME/lcars/state.json`:
 
 ### Multi-monitor
 
-- **Primary screen:** full frame — top bar, sidebar, bottom bar (elbows).
-- **Other screens:** top + bottom bars only; bars end in pill caps instead of
+- **Primary screen:** full frame — top, left and bottom rails with their panels (elbows).
+- **Other screens:** top + bottom rails and panels only; rails end in pill caps instead of
   elbows. **Decision:** upper panel shows clock/date/stardate, that screen's
-  active window, and output name/resolution; bottom row shows that screen's
+  active window, and output name/resolution; bottom panel shows that screen's
   tasks. Same vertical metrics as the primary so maximized windows line up.
 - **Which screen is primary:** Wayland has no core "primary output" concept.
   KDE tracks output priority (KScreen `priority 1`, published to clients via
@@ -486,8 +505,8 @@ credit, source URL, `size` (repo copy) and `originalSize`.
 - **AUTOHIDE** toggle box in the left column (lit = on). On → the frame
   goes to the configured hide mode (`autohide.mode`, default `rails`);
   off → `full`. Persisted in `config.json`.
-- **Rails mode:** the frame collapses to the 14 px top/bottom bars and a
-  14 px left rail with small elbows (exclusive zones ≈ 20/20/20). A blue
+- **Rails mode:** the frame collapses to the 14 px top/bottom rails and a
+  14 px left rail (panels hidden) with small elbows (exclusive zones ≈ 20/20/20). A blue
   rail segment is the autohide indicator; clicking it returns to `full`.
 - **Hidden mode:** no frame surfaces visible; exclusive zones 0.
 - Also scriptable: `qs ipc -c lcars call frame setMode full|rails|hidden`.
@@ -507,8 +526,8 @@ credit, source URL, `size` (repo copy) and `originalSize`.
 ### LCARS retract animation (decision)
 
 Storyboard: `mockups/ver03/autohide-sequence.svg`. ~340 ms total:
-1. Bar segments collapse right→left toward the elbows, staggered (~15 ms
-   per segment); content rows fade.
+1. Rail segments collapse right→left toward the elbows, staggered (~15 ms
+   per segment); panel content fades.
 2. Left-column readouts slide into the vertical strip; elbows shrink from
    full size (R 32 / r 14) to rail size (R 20 / r 8).
 3. Rails remain (`rails`) or slide off-screen (`hidden`); zones update once.
@@ -570,8 +589,8 @@ Quickshell config can reuse any installed Qt 6 QML module.
 
 ## Drop-down terminal (quake-style)
 
-A terminal that slides down from under the top row, LCARS-framed, with the
-**bottom frame** (elbow + tab row + single bar) as its lower edge. Mockup:
+A terminal that slides down from under the top panel, LCARS-framed, with the
+**bottom frame** (elbow + tab row + single rail) as its lower edge. Mockup:
 `mockups/ver02/dropdown-terminal.svg`.
 
 ### Feasibility — yes, with an embedded QML terminal
@@ -630,7 +649,7 @@ A terminal that slides down from under the top row, LCARS-framed, with the
   `visible: shown || anim.running` unmaps for one frame → jerky slide-out).
   (Alternative: animate the surface height — simpler, but resizes the
   buffer every frame.)
-- **Toggle:** TERMINAL button in the top row, plus a global shortcut via the
+- **Toggle:** TERMINAL button in the top panel, plus a global shortcut via the
   same `.desktop` + `X-KDE-Shortcuts` mechanism →
   `qs ipc -c lcars call terminal toggle` (`IpcHandler { target: "terminal" }`).
 - **Tabs:** several terminal items in a `StackLayout`, each attached to its
@@ -674,12 +693,13 @@ only drops the *viewer*; the tab reattaches on reload. tmux 3.8 is installed.
 
 | Component       | Purpose                                                        |
 |-----------------|----------------------------------------------------------------|
-| `Theme.qml`     | Singleton: colors, font family, bar thickness, gaps, radii     |
+| `Theme.qml`     | Singleton: colors, font family, rail thickness, gaps, radii     |
 | `Elbow.qml`     | L-shaped corner (`Shape`/`PathArc`); corner, arm widths, radius |
 | `Pill.qml`      | Block with optional rounded left/right caps + label           |
 | `Button.qml`    | Interactive `Box`/`Pill`: normal/hover/pressed/active/primary/disabled |
-| `Bar.qml`       | Row/column of segments with gaps; stretchable fillers         |
-| `FrameEdge.qml` | Elbow + single segmented bar + content row slot + hairline; `edge: top/bottom`, optional elbow (pill caps on secondary screens) |
+| `Rail.qml`      | Rail: run of segments with gaps; stretchable fillers (was `Bar.qml`) |
+| `RailEdge.qml`  | Frame edge in Rails mode: small elbow + rail, no panel (was `Rail.qml`) |
+| `FrameEdge.qml` | Elbow + rail + panel (content slot) + hairline; `edge: top/bottom`, optional elbow (pill caps on secondary screens) |
 | `Box.qml`       | Outlined / filled box with right-aligned label (outline/panel/highlight/primary) |
 | `Hairline.qml`  | Thin frame line with rounded inner corner + scroll mark       |
 | `Keypad.qml`    | Grid of small outlined buttons (desktops, quick actions)      |
@@ -695,7 +715,7 @@ ends quickly (our `setStage("desktop")`), bar + GALLERY/KONSOLE work,
 LOG OUT works (takes a few seconds while ksmserver closes apps → the button
 now shows "LOGGING OUT…").
 - `shell/lcars/`: `Theme` (singleton: palette, metrics, fonts, motion,
-  `px()`/`font()`), `Label`, `Elbow`, `Pill`, `Box`, `Button`, `Bar`,
+  `px()`/`font()`), `Label`, `Elbow`, `Pill`, `Box`, `Button`, `Rail`,
   `FrameEdge`, `Hairline`, `Keypad`.
 - `shell/dev/Gallery.qml` — every component + live `uiScale` buttons
   (`qs ipc -c lcars call gallery toggle|open|close`).
@@ -719,7 +739,7 @@ Learned while building:
   (SIGPIPE); `… | put_file` runs `put_file` in a subshell so its variables
   are lost → use `put_file < <(…)`.
 - Repo layout, `shell.qml` entry, `Theme` singleton.
-- Components: `Elbow`, `Pill`, `Box`, `Button`, `Bar`, `FrameEdge`,
+- Components: `Elbow`, `Pill`, `Box`, `Button`, `Rail`, `FrameEdge`,
   `Hairline`, `Keypad`.
 - Dev gallery window showing every component.
 - Session files + `install-`/`remove-`/`status-lcars_shell.sh`; LCARS
@@ -738,7 +758,7 @@ a real LCARS login (frame, wallpaper, autohide all functional; splash < 1 s).
   between their exclusive zones (confirmed visually).
 - `modules/FrameWindow.qml`: one layer-shell edge with the mode transition
   (slide out → switch size/exclusive zone once → slide in).
-- `lcars/Rail.qml`, `modules/LeftRail.qml` (blue indicator → full),
+- `lcars/RailEdge.qml`, `modules/LeftRail.qml` (blue indicator → full),
   `modules/LeftColumn.qml` (readout placeholders, ALERT, live AUTOHIDE),
   `modules/SessionButton.qml` (SESSION opens a slide-down panel: log out,
   switch user, sleep when `CanSuspend` is yes, reboot, shut down; each two-step).
@@ -761,8 +781,8 @@ Notes:
 - Not yet: rounded hairline corners where the column meets the top/bottom
   hairlines (they cross window boundaries); LCARS retract animation (Phase 7).
 - Config loading (`config.json`), `Theme` metrics × `uiScale`, per-screen overrides.
-- Primary screen: full frame (top bar + sidebar + bottom bar, elbows);
-  other screens: top + bottom bars with pill caps. Exclusive zones reserve space.
+- Primary screen: full frame (top, left and bottom rails with panels, elbows);
+  other screens: top + bottom rails and panels with pill caps. Exclusive zones reserve space.
 - Wallpaper `PanelWindow` (background layer): manifest, fetch script,
   credit readout, rotation; starfield shader fallback.
 - Auto-hide core: `full`/`rails`/`hidden` modes, AUTOHIDE toggle, IPC
@@ -776,9 +796,9 @@ Notes:
   not strictly LCARS-faithful, but good use of the elbow space. The
   **bottom-left elbow stays ACCESS** = launcher entry point (Phase 6).
   Secondary screens (no elbows) show clock + stardate at the start of their
-  top row.
+  top panel.
 - **Layout changes (same session):** SESSION button moved to the right end
-  of the top row (next to GALLERY); left column order is now AUTOHIDE →
+  of the top panel (next to GALLERY); left column order is now AUTOHIDE →
   CPU/MEM/PWR/NET → ALERT → filler.
 - Qt Layouts lesson: a layout stretches if *any* child has
   `Layout.fillHeight` — the monitors' side strip made their group stretch
@@ -876,7 +896,7 @@ subset of a registry of monitors, picked in a live "applet" window.
   picker.
 - `modules/MonitorPicker.qml` — `FloatingWindow` (like the gallery) with one
   live card per *available* monitor: click toggles it; blue outline + `SHOWN`
-  when on the bar, dimmed + `HIDDEN` when off; at the cap a red
+  when in the left panel, dimmed + `HIDDEN` when off; at the cap a red
   "LIMIT REACHED" notice shows for 2.5 s. It bumps `SystemStats.users`, so it
   keeps polling while open. No reordering: the column uses registry order.
 - Opening: launcher → **LCARS** group → *LCARS Monitors* (also found by
@@ -891,7 +911,7 @@ subset of a registry of monitors, picked in a live "applet" window.
   under ALL and in search. Floating-window state lives in `Overlays`
   (`galleryOpen`, `monitorsOpen`); `shell.qml` loads the windows with
   `LazyLoader`.
-- Layout: the monitor strip is hidden when nothing is selected, and the rail's
+- Layout: the monitor strip is hidden when nothing is selected, and the left rail's
   AUTOHIDE block follows the count — `Theme.autohideY(n)` replaced the fixed
   4-panel constant (`LeftRail` passes `Monitors.count`).
 
@@ -918,7 +938,7 @@ subset of a registry of monitors, picked in a live "applet" window.
   volume readout is enough). Left `−` / middle `MUTE` (red when muted) /
   right `+` boxes under the readout, 5% steps.
 - Now-playing + transport controls via `Quickshell.Services.Mpris`, in the
-  top bar (`modules/MediaControls.qml`).
+  top panel (`modules/MediaControls.qml`).
 - GALLERY moved to the left column under AUTOHIDE (interim placement), then into the
   launcher's LCARS group (Phase 4, selectable monitors).
 
@@ -929,7 +949,7 @@ subset of a registry of monitors, picked in a live "applet" window.
 6b drop-down terminal (⬜), 6c full notifications (⬜; minimal server ✅
 pulled forward). Launcher/switcher decisions: launcher fills the
 application area inside the frame (not a centered overlay), with the
-category column; switcher = **both** a task row in the bottom bar and an
+category column; switcher = **both** a task row in the bottom panel and an
 LCARS switcher overlay with its own shortcut (KWin Alt+Tab stays); launcher
 shortcut `Meta+Space` (unbound in kglobalshortcutsrc). Apps launch via
 `kioclient exec <desktop file>` → own `app-<id>@<uuid>.service` (verified),
@@ -959,7 +979,7 @@ so they survive shell restarts.
 - `modules/TaskRow.qml` — bottom-edge buttons per screen (`filterByScreen`,
   current desktop), click activates / minimizes the active one, middle click
   closes. Replaces the KONSOLE test button.
-- `modules/OverlayHeader.qml` — shared elbow + bar + title + counter header.
+- `modules/OverlayHeader.qml` — shared elbow + rail + title + counter header.
 - `services/Overlays.qml` — launcher/switcher open state (mutually exclusive).
 - Lessons: `TasksModel` roles are capitalised (`AppName`, `IsActive`) and
   QML forbids upper-case property names, so delegates use

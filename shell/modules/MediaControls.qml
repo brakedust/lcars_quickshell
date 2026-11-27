@@ -6,7 +6,7 @@ import QtQuick.Layouts
 import qs.lcars
 import qs.services
 
-// Top-bar media group, one row: transport · now-playing · volume.
+// Top-panel media group, one row: transport · now-playing · volume.
 RowLayout {
     id: root
 
@@ -41,21 +41,21 @@ RowLayout {
             implicitWidth: root.cellWidth
             label: "<<"
             enabled: root.player !== null && root.player.canGoPrevious
-            cornerRadius: Theme.px(Config.barButtonRadius, 0)
+            cornerRadius: Theme.px(Config.panelButtonRadius, 0)
             onClicked: root.player.previous()
         }
         Button {
             implicitWidth: root.cellWidth
             label: root.player && root.player.isPlaying ? "||" : ">"
             enabled: root.player !== null && root.player.canTogglePlaying
-            cornerRadius: Theme.px(Config.barButtonRadius, 0)
+            cornerRadius: Theme.px(Config.panelButtonRadius, 0)
             onClicked: root.player.togglePlaying()
         }
         Button {
             implicitWidth: root.cellWidth
             label: ">>"
             enabled: root.player !== null && root.player.canGoNext
-            cornerRadius: Theme.px(Config.barButtonRadius, 0)
+            cornerRadius: Theme.px(Config.panelButtonRadius, 0)
             onClicked: root.player.next()
         }
     }
@@ -85,7 +85,7 @@ RowLayout {
                 implicitWidth: root.cellWidth
                 label: "-"
                 enabled: root.hasSink
-                cornerRadius: Theme.px(Config.barButtonRadius, 0)
+                cornerRadius: Theme.px(Config.panelButtonRadius, 0)
                 onClicked: root.changeVolume(-root.step)
             }
             Button {
@@ -94,14 +94,14 @@ RowLayout {
                 enabled: root.hasSink
                 active: root.muted
                 activeColor: Theme.red
-                cornerRadius: Theme.px(Config.barButtonRadius, 0)
+                cornerRadius: Theme.px(Config.panelButtonRadius, 0)
                 onClicked: root.sink.audio.muted = !root.sink.audio.muted
             }
             Button {
                 implicitWidth: root.cellWidth
                 label: "+"
                 enabled: root.hasSink
-                cornerRadius: Theme.px(Config.barButtonRadius, 0)
+                cornerRadius: Theme.px(Config.panelButtonRadius, 0)
                 onClicked: root.changeVolume(root.step)
             }
         }

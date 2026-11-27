@@ -13,19 +13,19 @@ Item {
 
     signal activated(int index)
 
-    implicitWidth: (strip ? Theme.stripWidth + Theme.gap * 2 : 0) + grid.implicitWidth
+    implicitWidth: (strip ? Theme.leftRailWidth + Theme.gap * 2 : 0) + grid.implicitWidth
     implicitHeight: grid.implicitHeight
 
     Rectangle {
         visible: root.strip
-        width: Theme.stripWidth
+        width: Theme.leftRailWidth
         height: parent.height
         color: root.stripColor
     }
 
     Grid {
         id: grid
-        x: root.strip ? Theme.stripWidth + Theme.gap * 2 : 0
+        x: root.strip ? Theme.leftRailWidth + Theme.gap * 2 : 0
         columns: root.columns
         spacing: Theme.gap
 

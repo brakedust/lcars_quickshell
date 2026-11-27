@@ -25,7 +25,7 @@ Singleton {
     readonly property string wallpaperFixed: cfg.wallpaper.fixed
     readonly property string autohideMode: cfg.autohide.mode === "hidden" ? "hidden" : "rails"
     readonly property real terminalHeightRatio: cfg.terminal.heightRatio
-    readonly property int barButtonRadius: cfg.bar.buttonRadius          // logical px, scaled by uiScale at use
+    readonly property int panelButtonRadius: cfg.panel.buttonRadius          // logical px, scaled by uiScale at use
 
     // Per-screen setting with a global fallback: screenValue("DP-3", "wallpaper", "")
     function screenValue(name: string, key: string, fallback: var): var {
@@ -69,7 +69,7 @@ Singleton {
             property JsonObject terminal: JsonObject {
                 property real heightRatio: 0.5
             }
-            property JsonObject bar: JsonObject {
+            property JsonObject panel: JsonObject {
                 property int buttonRadius: 5
             }
         }

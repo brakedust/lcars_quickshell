@@ -46,7 +46,7 @@ Item {
                 width: root.buttonWidth
                 height: root.height
                 labelSize: Theme.fontBody
-                cornerRadius: Theme.px(Config.barButtonRadius, 0)
+                cornerRadius: Theme.px(Config.panelButtonRadius, 0)
                 label: model.AppName || model.display
                 active: model.IsActive
                 opacity: model.IsMinimized ? 0.55 : 1

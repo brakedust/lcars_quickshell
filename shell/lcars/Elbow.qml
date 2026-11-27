@@ -16,7 +16,7 @@ Item {
     property string corner: "topLeft"          // topLeft | topRight | bottomLeft | bottomRight
     property color color: Theme.slate500
     property int columnWidth: Theme.columnWidth
-    property int armThickness: Theme.barThickness
+    property int armThickness: Theme.railThickness
     property int outerRadius: Theme.elbowOuterRadius
     property int innerRadius: Theme.elbowInnerRadius
     property string label: ""
@@ -56,7 +56,7 @@ Item {
         }
     }
 
-    // Text sits in the vertical arm, at the end away from the bar, right-aligned:
+    // Text sits in the vertical arm, at the end away from the rail, right-aligned:
     // an optional small caption above a label (or anything placed in `content`).
     property string caption: ""
     property int labelSize: Theme.fontBody

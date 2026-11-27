@@ -58,7 +58,7 @@ PanelWindow {
             opacity: 0.88
         }
 
-        // Elbow: left arm + header bar (mockup notification popup).
+        // Elbow: left arm + header rail (mockup notification popup).
         Elbow {
             corner: "topLeft"
             color: card.accent

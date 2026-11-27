@@ -93,7 +93,7 @@ else
   "wallpaper": { "mode": "rotate", "intervalMin": 30, "fixed": "" },
   "autohide": { "mode": "rails" },
   "terminal": { "heightRatio": 0.5 },
-  "bar": { "buttonRadius": 5 }
+  "panel": { "buttonRadius": 5 }
 }
 EOF
   result "CHANGED (starter config with defaults — see PLAN.md → Configuration file)"

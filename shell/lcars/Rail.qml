@@ -1,34 +1,43 @@
 import QtQuick
+import QtQuick.Layouts
 
-// Thin frame edge used in Rails mode (mockups/ver03/autohide-rails.svg):
-// a small elbow plus the single segmented bar, or pill caps without the elbow.
+// A rail: the thin segmented strip along a frame edge. A horizontal run of LCARS
+// segments separated by Theme.gap.
+// Each segment: { width: <base px> | "fill", color, cap: "none"|"left"|"right"|"both", label }
+// Widths are base values and get scaled by Theme.uiScale.
 Item {
     id: root
 
-    property string edge: "top"           // top | bottom
-    property bool elbow: true
+    // The standard rail from the mockups: bright · dark · long fill · dark cap.
+    readonly property var standard: [
+        { width: 102, color: Theme.slate100 },
+        { width: 134, color: Theme.slate700 },
+        { width: "fill", color: Theme.slate300 },
+        { width: 34, color: Theme.slate700, cap: "right" }
+    ]
+    property var segments: standard
+    property int thickness: Theme.railThickness
 
-    implicitHeight: Theme.railZone
+    implicitHeight: thickness
     implicitWidth: 400
 
-    Elbow {
-        id: corner
-        visible: root.elbow
-        corner: root.edge === "top" ? "topLeft" : "bottomLeft"
-        columnWidth: Theme.railThickness
-        armThickness: Theme.railThickness
-        outerRadius: Theme.railOuterRadius
-        innerRadius: Theme.railInnerRadius
-        width: Theme.railThickness + Theme.px(106)
-        height: root.height
-    }
+    RowLayout {
+        anchors.fill: parent
+        spacing: Theme.gap
 
-    Bar {
-        x: root.elbow ? corner.width + Theme.gap : 0
-        y: root.edge === "top" ? 0 : root.height - height
-        width: root.width - x
-        thickness: Theme.railThickness
-        segments: root.elbow ? standard
-                             : [{ width: 120, color: Theme.slate500, cap: "left" }].concat(standard)
+        Repeater {
+            model: root.segments
+            delegate: Pill {
+                required property var modelData
+                Layout.fillWidth: modelData.width === "fill"
+                Layout.preferredWidth: modelData.width === "fill" ? -1 : Theme.px(modelData.width)
+                Layout.fillHeight: true
+                color: modelData.color ?? Theme.slate300
+                leftCap: modelData.cap === "left" || modelData.cap === "both"
+                rightCap: modelData.cap === "right" || modelData.cap === "both"
+                label: modelData.label ?? ""
+                labelSize: Theme.fontMicro
+            }
+        }
     }
 }

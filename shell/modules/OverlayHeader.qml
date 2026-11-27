@@ -2,7 +2,7 @@ import QtQuick
 import qs.lcars
 import qs.services
 
-// Header of a full-area overlay (launcher, switcher): elbow + bar, a centred
+// Header of a full-area overlay (launcher, switcher): elbow + rail, a centred
 // blue title with subtitle, and a red counter box on the right.
 Item {
     id: root
@@ -12,7 +12,7 @@ Item {
     property string subtitle: ""
     property string counter: ""
     // Width of the elbow's vertical arm: the full frame column, or a thin
-    // strip (Theme.stripWidth) when the overlay has no left column.
+    // strip (Theme.leftRailWidth) when the overlay has no left column.
     property int columnWidth: Theme.columnWidth
     readonly property bool thin: columnWidth < Theme.px(60)
 
@@ -27,13 +27,13 @@ Item {
         width: root.columnWidth + Theme.elbowArm
         height: root.height
     }
-    Bar {
+    Rail {
         x: elbow.width + Theme.gap
         width: root.width - x
     }
     Column {
         x: root.columnWidth + Theme.px(24)
-        y: Theme.barThickness + Theme.px(28)
+        y: Theme.railThickness + Theme.px(28)
         width: root.width - x - counterBox.width - Theme.px(24)
         spacing: Theme.px(2)
         Label {
@@ -54,7 +54,7 @@ Item {
     Box {
         id: counterBox
         anchors.right: parent.right
-        y: Theme.barThickness + Theme.px(16)
+        y: Theme.railThickness + Theme.px(16)
         implicitWidth: Theme.px(150)
         implicitHeight: Theme.px(30)
         label: root.counter

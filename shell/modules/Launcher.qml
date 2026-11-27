@@ -91,7 +91,7 @@ PanelWindow {
             RowLayout {
                 spacing: Theme.gap
                 Layout.fillHeight: false   // the strip's fillHeight would otherwise stretch this row
-                Rectangle { Layout.preferredWidth: Theme.stripWidth; Layout.fillHeight: true; color: Theme.white }
+                Rectangle { Layout.preferredWidth: Theme.leftRailWidth; Layout.fillHeight: true; color: Theme.white }
                 ColumnLayout {
                     spacing: Theme.gap
                     Repeater {
@@ -112,7 +112,7 @@ PanelWindow {
             RowLayout {
                 spacing: Theme.gap
                 Layout.fillHeight: true
-                Rectangle { Layout.preferredWidth: Theme.stripWidth; Layout.fillHeight: true; color: Theme.slate700 }
+                Rectangle { Layout.preferredWidth: Theme.leftRailWidth; Layout.fillHeight: true; color: Theme.slate700 }
                 ColumnLayout {
                     spacing: Theme.gap
                     Rectangle {

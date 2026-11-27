@@ -44,7 +44,7 @@ Scope {
                 }
                 leadLabel: frame.modelData.name
 
-                // Secondary screens have no elbows: clock + stardate go in the row.
+                // Secondary screens have no elbows: clock + stardate go in the panel.
                 ColumnLayout {
                     visible: !frame.primary
                     spacing: 0
@@ -74,10 +74,10 @@ Scope {
                 }
                 MediaControls { visible: frame.primary }
                 Item { Layout.fillWidth: true }
-                SessionButton { visible: frame.primary; cornerRadius: Theme.px(Config.barButtonRadius, 0) }
+                SessionButton { visible: frame.primary; cornerRadius: Theme.px(Config.panelButtonRadius, 0) }
             }
         }
-        railContent: Component { Rail { edge: "top"; elbow: frame.primary } }
+        railContent: Component { RailEdge { edge: "top"; elbow: frame.primary } }
     }
 
     FrameWindow {
@@ -98,7 +98,7 @@ Scope {
                 TaskRow { screen: frame.modelData }
             }
         }
-        railContent: Component { Rail { edge: "bottom"; elbow: frame.primary } }
+        railContent: Component { RailEdge { edge: "bottom"; elbow: frame.primary } }
     }
 
     LazyLoader {
