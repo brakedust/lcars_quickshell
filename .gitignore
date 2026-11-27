@@ -30,3 +30,5 @@ wallpapers/cache/
 tmp/
 *.tmp
 __pycache__/
+
+graphify-out/

@@ -28,7 +28,7 @@ Last updated: 2026-11-26.
 | Notifications (minimal) — pulled forward from Phase 6 | ✅ done | `ff80a1c` | *Phases → Notifications (minimal)* |
 | Phase 6a — App launcher + window switcher + task row | ✅ done | `5a48765` | *Phases → Phase 6* |
 | Phase 4 — System readouts | ⏸ deferred | — | after the launcher/switcher |
-| Phase 5 — Media / audio | ⬜ todo | — | |
+| Phase 5 — Media / audio | 🟡 in progress | — | Top-bar transport + volume/mute built; needs live check |
 | Phase 6b — Drop-down terminal (tmux) | ⬜ todo | — | |
 | Phase 6c — Notifications: history, DND, grouping | ⬜ todo | — | |
 | Phase 7 — Desktop completeness (tasks, keypad, tray, retract anim, peek) | ⬜ todo | — | |
@@ -213,7 +213,8 @@ X-KDE-Shortcuts=Meta+Space
 ```
 
 Templates: `session/lcars-launcher.desktop` (Meta+Space) and
-`session/lcars-switcher.desktop` (Meta+X); the installer renders `@QS@`,
+`session/lcars-switcher.desktop` (Meta+X), and `session/lcars-frame.desktop`
+(Meta+C, frame full ↔ autohide); the installer renders `@QS@`,
 installs them and runs `kbuildsycoca6`. Check registration without touching
 `kglobalshortcutsrc` (defaults live in kglobalaccel's memory):
 `busctl --user --auto-start=no call org.kde.kglobalaccel /component/lcars_launcher_desktop org.kde.kglobalaccel.Component allShortcutInfos`.
@@ -378,7 +379,8 @@ by `shell/services/Config.qml`; every key is optional (defaults below):
   "wallpaper": { "mode": "rotate",      // rotate | fixed | starfield
                  "intervalMin": 30, "fixed": "" },
   "autohide": { "mode": "rails" },      // what AUTOHIDE switches to: rails | hidden
-  "terminal": { "heightRatio": 0.5 }    // Phase 6
+  "terminal": { "heightRatio": 0.5 },    // Phase 6
+  "bar": { "buttonRadius": 5 }          // top/bottom bar button corner radius (logical px)
 }
 ```
 
@@ -678,7 +680,7 @@ only drops the *viewer*; the tab reattaches on reload. tmux 3.8 is installed.
 | `Button.qml`    | Interactive `Box`/`Pill`: normal/hover/pressed/active/primary/disabled |
 | `Bar.qml`       | Row/column of segments with gaps; stretchable fillers         |
 | `FrameEdge.qml` | Elbow + single segmented bar + content row slot + hairline; `edge: top/bottom`, optional elbow (pill caps on secondary screens) |
-| `Box.qml`       | Outlined / filled box with right-aligned label (alert variant)|
+| `Box.qml`       | Outlined / filled box with right-aligned label (outline/panel/highlight/primary) |
 | `Hairline.qml`  | Thin frame line with rounded inner corner + scroll mark       |
 | `Keypad.qml`    | Grid of small outlined buttons (desktops, quick actions)      |
 | `Readout.qml`   | Label + value pair, optional code number (phase 4)            |
@@ -738,7 +740,8 @@ a real LCARS login (frame, wallpaper, autohide all functional; splash < 1 s).
   (slide out → switch size/exclusive zone once → slide in).
 - `lcars/Rail.qml`, `modules/LeftRail.qml` (blue indicator → full),
   `modules/LeftColumn.qml` (readout placeholders, ALERT, live AUTOHIDE),
-  `modules/SessionButton.qml` (two-step logout with progress).
+  `modules/SessionButton.qml` (SESSION opens a slide-down panel: log out,
+  switch user, sleep when `CanSuspend` is yes, reboot, shut down; each two-step).
 - `modules/Wallpaper.qml` per screen on `WlrLayer.Background`,
   `ExclusionMode.Ignore`: image chosen by aspect fit, rotation by clock
   (`floor(minutes / interval) + screenIndex`, so screens differ and no state
@@ -826,8 +829,12 @@ must own `org.freedesktop.Notifications` from the start.**
   battery (`UPower`), network status.
 
 ### Phase 5 — Media / audio
-- Volume + mute via `Quickshell.Services.Pipewire`; volume OSD.
-- Now-playing + transport controls via `Quickshell.Services.Mpris`.
+- Volume + mute via `Quickshell.Services.Pipewire`. No volume OSD (the
+  volume readout is enough). Left `−` / middle `MUTE` (red when muted) /
+  right `+` boxes under the readout, 5% steps.
+- Now-playing + transport controls via `Quickshell.Services.Mpris`, in the
+  top bar (`modules/MediaControls.qml`).
+- GALLERY moved to the left column under AUTOHIDE (interim placement).
 
 ### Phase 6 — Notifications, app launcher, drop-down terminal
 

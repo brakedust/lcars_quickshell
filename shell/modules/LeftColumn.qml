@@ -9,6 +9,8 @@ import qs.services
 Item {
     id: root
 
+    signal galleryRequested
+
     // Placeholder readout panel: label left, value right.
     component Readout: Rectangle {
         property string label
@@ -30,15 +32,6 @@ Item {
         anchors { fill: parent; topMargin: Theme.gap; bottomMargin: Theme.gap; rightMargin: Theme.columnZone - Theme.columnWidth }
         spacing: Theme.gap
 
-        Button {
-            Layout.fillWidth: true
-            implicitHeight: Theme.keypadCellHeight
-            label: "AUTOHIDE"
-            labelSize: Theme.fontBody
-            active: Config.frameMode !== "full"
-            onClicked: Config.setFrameMode(Config.frameMode === "full" ? Config.autohideMode : "full")
-        }
-
         // System monitors (filled in Phase 4).
         RowLayout {
             spacing: Theme.gap
@@ -57,11 +50,25 @@ Item {
             }
         }
 
-        Box {
+        Button {
             Layout.fillWidth: true
-            Layout.preferredHeight: Theme.px(30)
-            variant: "alert"
-            label: "ALERT"
+            implicitHeight: Theme.keypadCellHeight
+            label: "AUTOHIDE"
+            labelSize: Theme.fontBody
+            primary: true
+            primaryColor: Theme.blue
+            activeColor: Theme.blue
+            cornerRadius: Theme.px(Config.barButtonRadius, 0)
+            onClicked: Config.toggleAutohide()
+        }
+
+        Button {
+            Layout.fillWidth: true
+            implicitHeight: Theme.keypadCellHeight
+            label: "GALLERY"
+            labelSize: Theme.fontBody
+            cornerRadius: Theme.px(Config.barButtonRadius, 0)
+            onClicked: root.galleryRequested()
         }
 
         RowLayout {

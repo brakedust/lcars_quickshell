@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Layouts
 import org.kde.taskmanager as TaskManager
 import qs.lcars
+import qs.services
 
 // Task buttons for one screen's bottom edge: windows on this screen and the
 // current desktop, in launch order. Click activates (or minimizes the active
@@ -45,6 +46,7 @@ Item {
                 width: root.buttonWidth
                 height: root.height
                 labelSize: Theme.fontBody
+                cornerRadius: Theme.px(Config.barButtonRadius, 0)
                 label: model.AppName || model.display
                 active: model.IsActive
                 opacity: model.IsMinimized ? 0.55 : 1

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=LCARS Frame Autohide
+Comment=Toggle the LCARS frame between full and autohide
+Exec=@QS@ ipc -c lcars call frame toggleAutohide
+NoDisplay=true
+X-KDE-Shortcuts=Meta+C

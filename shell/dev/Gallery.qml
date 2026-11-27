@@ -95,7 +95,6 @@ FloatingWindow {
                     Button { label: "KONSOLE"; active: true }
                     Button { label: "FIREFOX" }
                     Item { Layout.fillWidth: true }
-                    Button { label: "SESSION"; alert: true }
                 }
                 FrameEdge {
                     Layout.fillWidth: true
@@ -108,11 +107,10 @@ FloatingWindow {
 
             Section {
                 title: "BOX"
-                note: "OUTLINE · ALERT · PANEL · HIGHLIGHT · PRIMARY"
+                note: "OUTLINE · PANEL · HIGHLIGHT · PRIMARY"
                 RowLayout {
                     spacing: Theme.px(20)
                     Box { variant: "outline"; label: "LCARS 40457" }
-                    Box { variant: "alert"; label: "541103" }
                     Box { variant: "panel"; label: "LIBRARY ACCESS" }
                     Box { variant: "highlight"; label: "SELECTED" }
                     Box { variant: "primary"; label: "PRIMARY" }
@@ -127,7 +125,6 @@ FloatingWindow {
                     Button { label: "ENGAGE" }
                     Button { label: "ENGAGE"; active: true }
                     Button { label: "ENGAGE"; primary: true }
-                    Button { label: "ENGAGE"; alert: true }
                     Button { label: "ENGAGE"; enabled: false }
                     Button {
                         property int n: 0

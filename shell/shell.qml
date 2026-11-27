@@ -57,9 +57,7 @@ ShellRoot {
         target: "frame"
         function setMode(mode: string): void { Config.setFrameMode(mode) }
         function mode(): string { return Config.frameMode }
-        function toggleAutohide(): void {
-            Config.setFrameMode(Config.frameMode === "full" ? Config.autohideMode : "full")
-        }
+        function toggleAutohide(): void { Config.toggleAutohide() }
     }
 
     IpcHandler {

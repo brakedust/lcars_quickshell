@@ -73,13 +73,9 @@ Scope {
                           + (frame.primary ? " · PRIMARY" : " · SECONDARY")
                     size: Theme.fontItem
                 }
+                MediaControls { visible: frame.primary }
                 Item { Layout.fillWidth: true }
-                Button {
-                    visible: frame.primary
-                    label: "GALLERY"
-                    onClicked: frame.toggleGallery()
-                }
-                SessionButton { visible: frame.primary }
+                SessionButton { visible: frame.primary; cornerRadius: Theme.px(Config.barButtonRadius, 0) }
             }
         }
         railContent: Component { Rail { edge: "top"; elbow: frame.primary } }
@@ -94,8 +90,9 @@ Scope {
                 elbow: frame.primary
                 elbowLabel: "ACCESS"
                 elbowInteractive: true
-                elbowColor: Overlays.launcherOpen ? Theme.slate100
-                          : elbowHovered ? Theme.slate300 : Theme.slate500
+                elbowColor: elbowPressed ? Theme.slate700
+                          : elbowHovered ? Theme.slate100
+                          : Overlays.launcherOpen ? Theme.slate300 : Theme.slate500
                 onElbowClicked: Overlays.setLauncher(!Overlays.launcherOpen)
                 leadLabel: frame.modelData.name
 
@@ -111,7 +108,7 @@ Scope {
             screen: frame.modelData
             edge: "left"
             fullSize: Theme.columnZone
-            fullContent: Component { LeftColumn {} }
+            fullContent: Component { LeftColumn { onGalleryRequested: frame.toggleGallery() } }
             railContent: Component { LeftRail {} }
         }
     }

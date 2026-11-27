@@ -139,7 +139,6 @@ PanelWindow {
                         Layout.fillWidth: true
                         label: "ESC CLOSE"
                         labelSize: Theme.fontBody
-                        alert: true
                         onClicked: root.close()
                     }
                     Button {

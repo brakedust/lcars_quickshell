@@ -25,6 +25,7 @@ Singleton {
     readonly property string wallpaperFixed: cfg.wallpaper.fixed
     readonly property string autohideMode: cfg.autohide.mode === "hidden" ? "hidden" : "rails"
     readonly property real terminalHeightRatio: cfg.terminal.heightRatio
+    readonly property int barButtonRadius: cfg.bar.buttonRadius          // logical px, scaled by uiScale at use
 
     // Per-screen setting with a global fallback: screenValue("DP-3", "wallpaper", "")
     function screenValue(name: string, key: string, fallback: var): var {
@@ -37,6 +38,10 @@ Singleton {
     readonly property string frameMode: ["full", "rails", "hidden"].includes(st.frameMode) ? st.frameMode : "full"
     function setFrameMode(mode: string): void {
         if (["full", "rails", "hidden"].includes(mode)) st.frameMode = mode
+    }
+    // Full ↔ autohide (rails or hidden, per config). From an autohidden frame, back to full.
+    function toggleAutohide(): void {
+        setFrameMode(frameMode === "full" ? autohideMode : "full")
     }
 
     FileView {
@@ -60,6 +65,9 @@ Singleton {
             }
             property JsonObject terminal: JsonObject {
                 property real heightRatio: 0.5
+            }
+            property JsonObject bar: JsonObject {
+                property int buttonRadius: 5
             }
         }
     }

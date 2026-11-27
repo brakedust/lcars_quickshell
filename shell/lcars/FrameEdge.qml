@@ -25,6 +25,7 @@ Item {
     property bool hairline: true
     property bool elbowInteractive: false         // emits elbowClicked, hover cursor
     readonly property bool elbowHovered: elbowArea.containsMouse
+    readonly property bool elbowPressed: elbowArea.pressed
 
     signal elbowClicked
 
@@ -47,14 +48,29 @@ Item {
         Loader { anchors.right: parent.right; sourceComponent: root.elbowExtra }
         height: root.height
         width: implicitWidth
+    }
 
-        MouseArea {
-            id: elbowArea
-            anchors.fill: parent
-            enabled: root.elbowInteractive
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: root.elbowClicked()
+    // A sibling of the Elbow, not a child: Elbow's default property reparents
+    // children into its label column, which would collapse this area to ~zero size.
+    MouseArea {
+        id: elbowArea
+        x: elbowShape.x
+        y: elbowShape.y
+        width: elbowShape.width
+        height: elbowShape.height
+        visible: root.elbow
+        enabled: root.elbowInteractive
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onClicked: root.elbowClicked()
+
+        // Only the L (vertical arm + bar-side arm), not the empty inner corner.
+        containmentMask: QtObject {
+            function contains(p: point): bool {
+                return p.x < Theme.columnWidth
+                    || (root.isTop ? p.y < Theme.barThickness
+                                   : p.y > elbowShape.height - Theme.barThickness)
+            }
         }
     }
 

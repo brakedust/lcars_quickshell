@@ -57,7 +57,6 @@ Item {
         y: Theme.barThickness + Theme.px(16)
         implicitWidth: Theme.px(150)
         implicitHeight: Theme.px(30)
-        variant: "alert"
         label: root.counter
     }
 }
