@@ -25,9 +25,13 @@ Item {
     property int thickness: Theme.railThickness
     property bool vertical: false
 
-    // Applet mode. The panel must be a sibling of this rail (same coordinate
-    // space apart from the offset between them).
+    // Applet mode. `panelOrigin` is where the panel's top-left corner is, in
+    // this rail's parent's coordinates (the panel may sit inside a clipping item).
     property Item appletPanel: null
+    property point panelOrigin: Qt.point(appletPanel ? appletPanel.x : 0, appletPanel ? appletPanel.y : 0)
+    // Applet segments become clickable (Rails mode: slide the applet out).
+    property bool interactive: false
+    signal appletClicked(var applet)
     property color fillerColor: Theme.slate700
 
     // Visible applets in the panel. Doesn't depend on their positions, so a
@@ -46,8 +50,8 @@ Item {
     readonly property var spans: {
         if (applets.length === 0) return null
         return applets.map(a => vertical
-            ? { start: a.y + appletPanel.y - y, length: a.height, color: a.segmentColor }
-            : { start: a.x + appletPanel.x - x, length: a.width, color: a.segmentColor })
+            ? { start: a.y + panelOrigin.y - y, length: a.height, color: a.segmentColor, applet: a }
+            : { start: a.x + panelOrigin.x - x, length: a.width, color: a.segmentColor, applet: a })
     }
 
     readonly property real extent: vertical ? height : width
@@ -62,7 +66,7 @@ Item {
             if (end - start < 1) continue
             if (start - g - (prevEnd + g) >= Theme.px(8))
                 out.push({ start: prevEnd + g, length: start - g - (prevEnd + g), color: fillerColor, cap: "none" })
-            out.push({ start: start, length: end - start, color: s.color, cap: "none" })
+            out.push({ start: start, length: end - start, color: s.color, cap: "none", applet: s.applet })
             prevEnd = end
         }
         if (out.length === 0) return out
@@ -71,7 +75,7 @@ Item {
             out.push({ start: prevEnd + g, length: extent - prevEnd - g, color: fillerColor, cap: "right" })
         } else {
             const last = out[out.length - 1]
-            out[out.length - 1] = { start: last.start, length: extent - last.start, color: last.color, cap: "right" }
+            out[out.length - 1] = { start: last.start, length: extent - last.start, color: last.color, cap: "right", applet: last.applet }
         }
         return out
     }
@@ -87,8 +91,18 @@ Item {
             y: root.vertical ? modelData.start : 0
             width: root.vertical ? root.width : modelData.length
             height: root.vertical ? modelData.length : root.height
-            color: modelData.color
+            readonly property bool clickable: root.interactive && modelData.applet !== undefined && modelData.applet.peekable
+            color: clickable && area.containsMouse ? Theme.slate100 : modelData.color
             rightCap: !root.vertical && modelData.cap === "right"
+            Behavior on color { ColorAnimation { duration: Theme.animFast } }
+            MouseArea {
+                id: area
+                anchors.fill: parent
+                enabled: parent.clickable
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.appletClicked(modelData.applet)
+            }
         }
     }
 

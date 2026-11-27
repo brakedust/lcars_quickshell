@@ -51,14 +51,10 @@ Singleton {
     // Exclusive zone of the left column in Full mode (column + gap to the hairline).
     readonly property int columnZone: columnWidth + px(10, 4)
     readonly property real borderWidth: Math.max(1, 1.5 * uiScale)
-    readonly property int leftRailWidth: px(12, 6)   // left rail segments in the full left column and overlays
+    readonly property int leftRailWidth: railThickness   // the left rail, in every mode, and in overlays
     readonly property int readoutHeight: px(62, 36)
     readonly property int keypadCellWidth: px(58, 30)
     readonly property int keypadCellHeight: px(28, 18)
-    // Top of the AUTOHIDE button in the left column (below the monitors applet
-    // holding `n` monitors); the Rails-mode blue block sits at the same height.
-    // Keep in sync with LeftColumn.
-    function autohideY(n: int): int { return n > 0 ? (n + 1) * gap + n * readoutHeight + 2 * appletMargin : gap }
     readonly property int meterCellWidth: px(9, 4)
     readonly property int meterCellHeight: px(10, 4)
     readonly property int meterCellGap: px(3, 1)
@@ -81,6 +77,6 @@ Singleton {
     // ---- motion -------------------------------------------------------------
     readonly property int animFast: 150
     readonly property int animNormal: 220
-    readonly property int animRetract: 340
+    readonly property int animRetract: 300
     readonly property int easing: Easing.OutCubic
 }

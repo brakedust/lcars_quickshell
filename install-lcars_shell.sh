@@ -91,7 +91,7 @@ else
   "primaryScreen": "",
   "screens": {},
   "wallpaper": { "mode": "rotate", "intervalMin": 30, "fixed": "" },
-  "autohide": { "mode": "rails" },
+  "autohide": { "mode": "rails", "animateWindows": true },
   "terminal": { "heightRatio": 0.5 },
   "panel": { "buttonRadius": 5 }
 }

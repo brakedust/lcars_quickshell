@@ -258,14 +258,14 @@ code, and no Starfleet/Federation logos or other trademarks.
 | Term | Meaning | Code |
 |---|---|---|
 | **frame** | Everything LCARS draws around the application (content) area: rails, panels and elbows, on every edge. | `modules/Frame.qml` |
-| **rail** | The thin (14 px, `railThickness`) segmented coloured strip along a screen edge — the same thing on the top, bottom and left edges. | `lcars/Rail.qml`; `Theme.railThickness`; `LeftRail.qml` |
+| **rail** | The thin (14 px, `railThickness`) segmented coloured strip along a screen edge — the same thing on the top, bottom and left edges. | `lcars/Rail.qml`; `Theme.railThickness`; `LeftColumn.qml` (left rail) |
 | **LCARS panel** (or just **panel**) | The area next to a rail that holds content (buttons, readouts, tasks). Top panel: media controls, session button. Bottom panel: running-application buttons. Left panel: system monitors. | `FrameEdge` content slot; `modules/LeftColumn.qml` |
 | **applet** | A self-contained group of controls inside a panel: media controls, session button, task row, the screen-info label (top panel, primary screen). Content plus `appletMargin` on each side. Not the picker/gallery windows — those are *tool windows*. | `lcars/Applet.qml`; `Theme.appletMargin` |
 | **applet segment** | The rail segment drawn over one applet, exactly as wide as the applet (so it overhangs the content by `appletMargin`). The rail pieces between applets are **filler segments**. | `Rail.spans` / `Rail.pieces` |
 | **elbow** | The L-shaped corner joining two rails/panels. | `lcars/Elbow.qml` |
 | **frame edge** | One top or bottom side of the frame: elbow + rail + panel + hairline. | `lcars/FrameEdge.qml` |
 | **left column** | The left side of the primary screen's frame: the **left rail** (vertical segments, `leftRailWidth`) beside the **left panel**, `columnWidth` wide in total (= the elbow's vertical arm). The AUTOHIDE button spans both. | `modules/LeftColumn.qml` |
-| **Rails mode** | Frame mode where only the rails (and small elbows) remain; the panels are hidden. `full` = rails + panels, `hidden` = nothing. | `lcars/RailEdge.qml`, `modules/LeftRail.qml` |
+| **Rails mode** | Frame mode where only the rails (and small elbows) remain; the panels are hidden. `full` = rails + panels, `hidden` = nothing. | `modules/Frame.qml` (`collapse`), `lcars/FrameEdge.qml`, `modules/LeftColumn.qml` |
 
 Words *not* to use for these: "bar" (old name of the rail — it still appears
 in older notes below, the `PlaceholderBar` file and the mockup SVGs), "row"
@@ -308,8 +308,9 @@ bottom edges the rail follows the panel's applets:
   (`slate700`). AUTOHIDE has `margin: 0` and a transparent segment — the button
   spans rail + panel, so the rail leaves a hole there. A vertical applet's
   margin is along the rail's axis, so the monitors applet is `2 × appletMargin`
-  taller than its content; `Theme.autohideY(n)` includes it so the Rails-mode
-  blue block still lines up with the button. Vertical rails have no caps.
+  taller than its content. Vertical rails have no caps. The AUTOHIDE button is
+  drawn outside the panel's clip (it spans the rail), at its placeholder
+  applet's position, so the Rails-mode blue segment *is* the same button.
 
 ### Palette (sampled from the reference; `Theme` tokens)
 
@@ -367,7 +368,7 @@ to whole px (except `borderWidth`); floors keep small scales usable
 | rail radii | 20, 8 | Rails mode elbows |
 | `pillRadius` | ½ height | caps on secondary screens |
 | `borderWidth` | 1.5 | box outlines, hairlines |
-| `leftRailWidth` | 12 | left rail segments beside the left panel (full left column, overlays) |
+| `leftRailWidth` | = `railThickness` (14) | the left rail, in every mode (and in overlays) |
 | `readoutHeight` | 62 | CPU/MEM/PWR/NET panels |
 | `keypadCell` | 58 × 28 | desktops keypad |
 | `meterCell` | 9 × 10, gap 3 | segmented meters |
@@ -436,7 +437,8 @@ by `shell/services/Config.qml`; every key is optional (defaults below):
   "screens": { "HDMI-A-1": { "wallpaper": "weic2207a" } },   // per-output pins
   "wallpaper": { "mode": "rotate",      // rotate | fixed | starfield
                  "intervalMin": 30, "fixed": "" },
-  "autohide": { "mode": "rails" },      // what AUTOHIDE switches to: rails | hidden
+  "autohide": { "mode": "rails",        // what AUTOHIDE switches to: rails | hidden
+                "animateWindows": true }, // maximized windows follow the animation
   "terminal": { "heightRatio": 0.5 },    // Phase 6
   "panel": { "buttonRadius": 5 }        // panel button corner radius (logical px)
 }
@@ -459,6 +461,39 @@ Shell-written state — `$XDG_STATE_HOME/lcars/state.json`:
     "wallpaper": { "mode": "rotate", "intervalMin": 30 }
   }
   ```
+
+### LCARS Configuration tool window (planned — not built yet)
+
+A tool window like the Monitors picker and the Gallery (opened from the
+launcher's **LCARS** group, plus `qs ipc -c lcars call config toggle`), where
+settings are changed with live feedback instead of editing `config.json`. Items
+we want in it (add to this list as ideas come up):
+
+- **Hide animation speed** — `Theme.animRetract` (ms per part; now 300) —
+  and the **order** of the two parts (left first / edges first).
+- **Window resize while hiding** — `autohide.animateWindows` (follow the
+  animation or resize once) and the **zone update rate** (now a fixed ~30 Hz,
+  33 ms, in `Frame.qml`).
+- **Hide mode** — what AUTOHIDE switches to (`autohide.mode`: rails | hidden).
+- **Applet peek** — enable/disable click-to-peek in Rails mode; (later)
+  dismiss behaviour.
+- **UI scale** (`uiScale`) and **primary screen** (`primaryScreen`), with the
+  per-screen overrides once those exist.
+- **Panel button corner radius** (`panel.buttonRadius`) and the applet
+  margin (`Theme.appletMargin`, now 8 px).
+- **Wallpapers** — mode (rotate | fixed | starfield), rotation interval, the
+  fixed wallpaper, per-screen choice.
+- **Monitors** — fold the existing picker in (which monitors, their order,
+  thresholds for the red alert state, update interval of `SystemStats`).
+- **Terminal** (Phase 6b) — drop-down height ratio, shortcut, tab behaviour.
+- **Notifications** (Phase 6c) — popup position/duration, do-not-disturb.
+- **Applet segment colours** per applet.
+
+Open question: `config.json` is currently *read-only* to the shell (edited by
+hand, applied live). The tool needs a rule for writing — either write
+`config.json` itself (and keep hand edits working via `watchChanges`) or
+write settings to `state.json` and let them override the config. Decide
+before building it.
 
 ### Multi-monitor
 
@@ -544,9 +579,14 @@ credit, source URL, `size` (repo copy) and `originalSize`.
 - **AUTOHIDE** toggle box in the left column (lit = on). On → the frame
   goes to the configured hide mode (`autohide.mode`, default `rails`);
   off → `full`. Persisted in `config.json`.
-- **Rails mode:** the frame collapses to the 14 px top/bottom rails and a
-  14 px left rail (panels hidden) with small elbows (exclusive zones ≈ 20/20/20). A blue
-  rail segment is the autohide indicator; clicking it returns to `full`.
+- **Rails mode:** the frame collapses to the rails (top, bottom, left) and
+  thin elbows; the panels are hidden (exclusive zones 20/20/20). The rail
+  segments are **exactly the full-mode ones** — they never move. The blue rail
+  segment is the AUTOHIDE button; clicking it returns to `full`.
+- **Peek (Rails mode):** clicking an applet segment on a rail slides that
+  applet out over the application area (no window resize). One at a time;
+  closed by clicking the same segment, clicking anywhere else, or `Esc`;
+  clicking another segment swaps. Segments light up (`slate100`) on hover.
 - **Hidden mode:** no frame surfaces visible; exclusive zones 0.
 - Also scriptable: `qs ipc -c lcars call frame setMode full|rails|hidden`.
 
@@ -557,21 +597,51 @@ credit, source URL, `size` (repo copy) and `originalSize`.
   maximized/tiled windows grow automatically; restoring them shrinks
   windows back. No window code needed.
 - Floating windows keep their geometry (KWin doesn't move them).
-- **Animate the frame, change the zone once:** on hide the frame animates
-  out, *then* the zone drops; on show the zone is restored *first*, then the
-  frame animates in. Animating the zone itself would make every maximized
-  client re-layout each frame.
+- **Zones follow the animation (default) or change once:** by default the
+  zones are animated with the frame so windows grow/shrink smoothly, at the cost
+  of every maximized client re-laying out each frame. With
+  `autohide.animateWindows: false` the zone changes once instead: on hide the
+  frame animates out, *then* the zone drops; on show the zone is restored
+  *first*, then the frame animates in.
 
-### LCARS retract animation (decision)
+### LCARS retract animation (as built, 2026-11-26)
 
-Storyboard: `mockups/ver03/autohide-sequence.svg`. ~340 ms total:
-1. Rail segments collapse right→left toward the elbows, staggered (~15 ms
-   per segment); panel content fades.
-2. Left-column readouts slide into the vertical strip; elbows shrink from
-   full size (R 32 / r 14) to rail size (R 20 / r 8).
-3. Rails remain (`rails`) or slide off-screen (`hidden`); zones update once.
-Reveal plays the sequence in reverse. Implemented with QML
-`SequentialAnimation`/`ParallelAnimation` over `Theme`-driven geometry.
+The frame transition has two parts so that windows change size along one axis
+at a time: the **left column** (`Frame.leftLevel`) animates first, then the
+**top and bottom edges** together (`Frame.edgeLevel`). Revealing runs the
+reverse (edges first, then the left column). Each level goes 0 → 1 → 2 for
+`full` → `rails` → `hidden` (`Theme.animRetract` = 300 ms per step and per part,
+`OutCubic`: fast start, soft landing); `collapse = min(level, 1)` and
+`away = level − 1` drive the visuals of its part, so a mode change is
+continuous and can be interrupted/reversed (a screen without a left column
+skips that part). Nothing changes size — the rails stay put:
+
+1. **Elbows morph** into their thin form: the vertical arm narrows
+   (`columnWidth` 150 → 14), radii shrink (R 32 → 20, r 14 → 8), and the
+   caption/label/stardate fade out in the first half. The horizontal arm
+   keeps its length, so the rail doesn't move, and the vertical arm keeps its
+   length too, so it still runs into the left rail's first segment (no extra
+   filler segment appears there).
+2. **Panels slide into their rails**: top panel up, left panel left, bottom
+   panel down, each clipped at the rail's inner edge (they pass *behind* the
+   rail). Every applet slides by its own `hiddenOffset`; the panel's black
+   backing and hairline go with it.
+3. **AUTOHIDE morphs** from the full-width button into the 14 px blue rail
+   segment (label fades). The left rail's segments stay where they were.
+4. `hidden`: the rails slide off the screen edge and the window is hidden.
+
+Reveal is the reverse. The frame is one transparent full-screen layer window
+per screen (`exclusionMode: Ignore`, input region = what is drawn, or the whole
+window while an applet is peeked); the space it reserves is held by 1 px
+transparent **zone-reserver** windows. **The application area morphs too:** the
+reserved zones follow their part's level (left zone with `leftLevel`, top and
+bottom with `edgeLevel`; 20 → 72 px etc.), sampled at ~30 Hz — clients answer
+each resize a frame or two late, so fewer, bigger steps look smoother — so
+maximized windows resize smoothly with the frame, width first, then height. This re-lays-out clients every frame
+(S12 warned about it); set `autohide.animateWindows: false` in `config.json` to
+get the old behaviour instead — zones change once, after the animation when
+hiding and before it when revealing. `modules/FrameWindow.qml`, `RailEdge.qml`
+and `LeftRail.qml` are gone.
 
 ### Hold-to-peek (decision)
 
@@ -738,7 +808,6 @@ only drops the *viewer*; the tab reattaches on reload. tmux 3.8 is installed.
 | `Button.qml`    | Interactive `Box`/`Pill`: normal/hover/pressed/active/primary/disabled |
 | `Rail.qml`      | Rail: run of segments with gaps; stretchable fillers (was `Bar.qml`) |
 | `Applet.qml`    | Panel applet: content + margin, `segmentColor`; the rail draws a segment over it |
-| `RailEdge.qml`  | Frame edge in Rails mode: small elbow + rail, no panel (was `Rail.qml`) |
 | `FrameEdge.qml` | Elbow + rail + panel (content slot) + hairline; `edge: top/bottom`, optional elbow (pill caps on secondary screens) |
 | `Box.qml`       | Outlined / filled box with right-aligned label (outline/panel/highlight/primary) |
 | `Hairline.qml`  | Thin frame line with rounded inner corner + scroll mark       |
@@ -796,10 +865,9 @@ a real LCARS login (frame, wallpaper, autohide all functional; splash < 1 s).
   column + bottom edge with elbows; others = top/bottom with pill caps.
   Top/bottom are created before the left column so KWin fits the column
   between their exclusive zones (confirmed visually).
-- `modules/FrameWindow.qml`: one layer-shell edge with the mode transition
-  (slide out → switch size/exclusive zone once → slide in).
-- `lcars/RailEdge.qml`, `modules/LeftRail.qml` (blue indicator → full),
-  `modules/LeftColumn.qml` (readout placeholders, ALERT, live AUTOHIDE),
+- (Phase 2 as first built; superseded by the single frame window, see *LCARS
+  retract animation*): `FrameWindow`, `RailEdge`, `LeftRail`.
+- `modules/LeftColumn.qml` (readout placeholders, ALERT, live AUTOHIDE),
   `modules/SessionButton.qml` (SESSION opens a slide-down panel: log out,
   switch user, sleep when `CanSuspend` is yes, reboot, shut down; each two-step).
 - `modules/Wallpaper.qml` per screen on `WlrLayer.Background`,
@@ -952,8 +1020,8 @@ subset of a registry of monitors, picked in a live "applet" window.
   (`galleryOpen`, `monitorsOpen`); `shell.qml` loads the windows with
   `LazyLoader`.
 - Layout: the monitor strip is hidden when nothing is selected, and the left rail's
-  AUTOHIDE block follows the count — `Theme.autohideY(n)` replaced the fixed
-  4-panel constant (`LeftRail` passes `Monitors.count`).
+  AUTOHIDE button follows the monitors applet (it sits at a placeholder
+  applet's position).
 
 **New monitors and where their data comes from** (`SystemStats`):
 

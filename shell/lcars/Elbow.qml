@@ -60,9 +60,11 @@ Item {
     // an optional small caption above a label (or anything placed in `content`).
     property string caption: ""
     property int labelSize: Theme.fontBody
+    property real textOpacity: 1                // fade the caption, label and content
     default property alias content: extra.data
 
     Column {
+        opacity: root.textOpacity
         width: root.columnWidth - Theme.labelPadding * 2
         x: root.flipX ? root.width - root.columnWidth + Theme.labelPadding : Theme.labelPadding
         y: root.flipY ? Theme.labelPadding / 2 : root.height - height - Theme.labelPadding / 2

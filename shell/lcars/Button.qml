@@ -18,6 +18,7 @@ Rectangle {
     property color outlineColor: Theme.slate700
     property color normalTextColor: Theme.slate300
     property real cornerRadius: 0
+    property real labelOpacity: 1
 
     signal clicked
 
@@ -47,6 +48,7 @@ Rectangle {
     Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
     Label {
+        opacity: root.labelOpacity
         text: root.label
         size: root.labelSize
         horizontalAlignment: Text.AlignRight

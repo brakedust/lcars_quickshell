@@ -24,6 +24,8 @@ Singleton {
     readonly property int wallpaperIntervalMin: Math.max(1, cfg.wallpaper.intervalMin)
     readonly property string wallpaperFixed: cfg.wallpaper.fixed
     readonly property string autohideMode: cfg.autohide.mode === "hidden" ? "hidden" : "rails"
+    // Maximized windows follow the frame animation (true) or resize once at the end/start (false).
+    readonly property bool animateWindows: cfg.autohide.animateWindows
     readonly property real terminalHeightRatio: cfg.terminal.heightRatio
     readonly property int panelButtonRadius: cfg.panel.buttonRadius          // logical px, scaled by uiScale at use
 
@@ -65,6 +67,7 @@ Singleton {
             }
             property JsonObject autohide: JsonObject {
                 property string mode: "rails"
+                property bool animateWindows: true
             }
             property JsonObject terminal: JsonObject {
                 property real heightRatio: 0.5
