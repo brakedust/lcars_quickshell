@@ -27,7 +27,7 @@ Last updated: 2026-11-26.
 | Phase 3 — Clock / stardate (top-left elbow) | ✅ done | `b9b4578` | *Phases → Phase 3* |
 | Notifications (minimal) — pulled forward from Phase 6 | ✅ done | `ff80a1c` | *Phases → Notifications (minimal)* |
 | Phase 6a — App launcher + window switcher + task row | ✅ done | `5a48765` | *Phases → Phase 6* |
-| Phase 4 — System readouts | 🟡 in progress | — | Readouts + GPU/CPU TEMP/DISK + monitor picker built and checked live; PWR battery path untested (no battery) |
+| Phase 4 — System readouts | ✅ done | `3321bb2` | Readouts + GPU/CPU TEMP/DISK + monitor picker built and checked live; PWR battery path untested (no battery) |
 | Phase 5 — Media / audio | 🟡 in progress | `caeae9c` | Top-bar transport + volume/mute built; needs live check |
 | Phase 6b — Drop-down terminal (tmux) | ⬜ todo | — | |
 | Phase 6c — Notifications: history, DND, grouping | ⬜ todo | — | |
