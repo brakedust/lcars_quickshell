@@ -82,7 +82,10 @@ PanelWindow {
     // The `!open` test makes sure we only unmap while closing, never while opening.
     property bool mapped: false
     onOpenChanged: {
-        if (!open) return
+        if (!open) {
+            Chrome.release("launcher")   // the panels swap back while the window fades out
+            return
+        }
         Chrome.request("launcher", { rail: [categoriesPart, actionsPart], topPanel: [headerPart] })
         mapped = true
         // Start every session from a clean state.
@@ -94,10 +97,7 @@ PanelWindow {
         Qt.callLater(() => query.forceActiveFocus())
     }
     onProgressChanged: {
-        if (progress === 0 && !open) {
-            mapped = false
-            Chrome.release("launcher")
-        }
+        if (progress === 0 && !open) mapped = false
     }
 
     // A newer overlay took the chrome (newest wins, decision D3): close.

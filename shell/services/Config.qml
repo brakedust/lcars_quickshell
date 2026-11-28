@@ -56,6 +56,8 @@ Singleton {
     readonly property bool animateWindows: cfg.autohide.animateWindows
     readonly property real terminalHeightRatio: cfg.terminal.heightRatio
     readonly property int panelButtonRadius: cfg.panel.buttonRadius          // logical px, scaled by uiScale at use
+    // How an overlay takes over the panels: tuck | roll | cascade | colour (unknown values: tuck).
+    readonly property string overlaySwap: ["tuck", "roll", "cascade", "colour"].includes(cfg.panel.overlaySwap) ? cfg.panel.overlaySwap : "tuck"
     // Hide animation: ms per part (at least 1), which part goes first, and the zone update period.
     readonly property int retractMs: Math.max(1, cfg.autohide.retractMs)
     readonly property bool edgesFirst: cfg.autohide.edgesFirst
@@ -75,6 +77,7 @@ Singleton {
     function setUiScale(scale: real): void { cfg.uiScale = scale }
     function setPrimaryScreen(name: string): void { cfg.primaryScreen = name }
     function setPanelButtonRadius(radius: int): void { cfg.panel.buttonRadius = radius }
+    function setOverlaySwap(style: string): void { cfg.panel.overlaySwap = style }
     function setWallpaperMode(mode: string): void { cfg.wallpaper.mode = mode }
     function setWallpaperIntervalMin(minutes: int): void { cfg.wallpaper.intervalMin = minutes }
     function setWallpaperFixed(id: string): void { cfg.wallpaper.fixed = id }
@@ -145,6 +148,7 @@ Singleton {
             }
             property JsonObject panel: JsonObject {
                 property int buttonRadius: 5
+                property string overlaySwap: "tuck"
             }
         }
     }

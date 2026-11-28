@@ -45,6 +45,8 @@ Item {
     property point panelOrigin: Qt.point(appletPanel ? appletPanel.x : 0, appletPanel ? appletPanel.y : 0)
     // Applet segments become clickable (Rails mode: slide the applet out).
     property bool interactive: false
+    // 0..1: how much the applet segments are tinted coral (the Colour swap style flashes them).
+    property real flash: 0
     // Emitted with the Applet item whose segment was clicked.
     signal appletClicked(var applet)
     property color fillerColor: Theme.slate700
@@ -126,7 +128,8 @@ Item {
             width: root.vertical ? root.width : modelData.length
             height: root.vertical ? modelData.length : root.height
             readonly property bool clickable: root.interactive && modelData.applet !== undefined && modelData.applet.peekable && Config.appletPeek
-            color: clickable && area.containsMouse ? Theme.slate100 : modelData.color
+            readonly property color baseColor: clickable && area.containsMouse ? Theme.slate100 : modelData.color
+            color: Qt.tint(baseColor, Qt.rgba(Theme.coral.r, Theme.coral.g, Theme.coral.b, root.flash * 0.8))
             rightCap: !root.vertical && modelData.cap === "right"
             Behavior on color { ColorAnimation { duration: Theme.animFast } }
             MouseArea {

@@ -48,6 +48,9 @@ Item {
     readonly property real shown: Math.max(1 - (host && host.collapse !== undefined ? host.collapse : 0), peekAmount)
     // Distance to slide to be hidden, supplied by the panel (it knows where its rail is).
     readonly property real hiddenOffset: host && host.hiddenOffset ? host.hiddenOffset(root) : 0
+    // 0..1 while an overlay swaps the panels in the Cascade style (the panel supplies it; 1 otherwise).
+    readonly property real swapAmount: host && host.swapAmountFor ? host.swapAmountFor(root) : 1
+    readonly property real swapSlide: (1 - swapAmount) * Theme.px(24) * (hiddenOffset < 0 ? -1 : 1)
 
     // Width is the content plus a margin on each side (horizontal applets); height likewise
     // for vertical ones. Layouts use these as the applet's preferred size.
@@ -58,11 +61,19 @@ Item {
     // A hidden applet must not receive clicks.
     enabled: shown > 0.05
 
-    // Slide along the panel's axis (y for top/bottom panels, x for the left panel).
-    transform: Translate {
-        x: root.vertical ? root.hiddenOffset * (1 - root.shown) : 0
-        y: root.vertical ? 0 : root.hiddenOffset * (1 - root.shown)
-    }
+    // Slide along the panel's axis (y for top/bottom panels, x for the left panel). The second
+    // Translate is the Cascade swap's short slide toward the rail.
+    transform: [
+        Translate {
+            x: root.vertical ? root.hiddenOffset * (1 - root.shown) : 0
+            y: root.vertical ? 0 : root.hiddenOffset * (1 - root.shown)
+        },
+        Translate {
+            x: root.vertical ? root.swapSlide : 0
+            y: root.vertical ? 0 : root.swapSlide
+        }
+    ]
+    opacity: swapAmount
 
     // Opaque while it overlays the application area.
     Rectangle {

@@ -78,11 +78,16 @@ Item {
         // it. It stops short of the clip's right edge, leaving a margin before the hairline.
         ColumnLayout {
             id: panel
-            visible: !Chrome.active
+            visible: Chrome.swap < 1 && !Chrome.handover
             y: Theme.gap
             width: Theme.columnWidth - Theme.leftRailWidth
             height: parent.height - 2 * Theme.gap
             spacing: Theme.gap
+            opacity: Config.overlaySwap === "colour" ? 1 - Chrome.swap : 1
+            transform: Translate {
+                x: Config.overlaySwap === "tuck" ? -Chrome.swap * panelClip.width : 0
+                y: Config.overlaySwap === "roll" ? -Chrome.swap * panelClip.height : 0
+            }
 
             // What an Applet needs to know (see Applet.qml).
             readonly property real collapse: root.collapse
@@ -90,6 +95,7 @@ Item {
             // How far (negative x) an applet must move to be fully behind the rail. The
             // applet applies it scaled by how hidden it is.
             function hiddenOffset(a: Item): real { return -(x + a.x + a.width) }
+            function swapAmountFor(a: Item): real { return root.cascadeAmount(a, false) }
 
             // System monitors (services/Monitors.qml; chosen in the LCARS MONITORS picker).
             // `Layout.*` are attached properties read by the parent layout. The applet has no
@@ -159,25 +165,37 @@ Item {
         // created by `rebuild` below, so the rail can draw a segment beside each of them.
         ColumnLayout {
             id: overlayPanel
-            visible: root.overlayActive
-            x: panel.x
+            visible: Chrome.swap > 0 || Chrome.handover
             y: panel.y
             width: panel.width
             height: panel.height
             spacing: Theme.gap
+            opacity: Config.overlaySwap === "colour" ? Chrome.swap : 1
+            transform: Translate {
+                x: Config.overlaySwap === "tuck" ? -(1 - Chrome.swap) * panelClip.width : 0
+                y: Config.overlaySwap === "roll" ? (1 - Chrome.swap) * panelClip.height : 0
+            }
 
             readonly property real collapse: root.collapse
             readonly property var peeked: root.peeked
             function hiddenOffset(a: Item): real { return -(x + a.x + a.width) }
+            function swapAmountFor(a: Item): real { return root.cascadeAmount(a, true) }
         }
     }
 
-    readonly property bool overlayActive: Chrome.active
     readonly property var overlayContent: Chrome.rail
     property var overlayApplets: []
-    readonly property var activePanel: overlayActive ? overlayPanel : panel
+    // The overlay's panel is the rail's applet source once it is more than half swapped in.
+    readonly property var activePanel: Chrome.swap >= 0.5 || Chrome.handover ? overlayPanel : panel
 
-    onOverlayActiveChanged: rebuild()
+    // Cascade style: each applet fades and slides in or out in turn (see Chrome.stagger).
+    function cascadeAmount(a: Item, incoming: bool): real {
+        if (Config.overlaySwap !== "cascade") return 1
+        const index = Math.max(0, a.parent.children.filter(c => c.isApplet).indexOf(a))
+        const p = Chrome.stagger(Chrome.swap, index)
+        return incoming ? p : 1 - p
+    }
+
     onOverlayContentChanged: rebuild()
 
     // Replaces the overlay's applets: each Component in `overlayContent` is instantiated as
@@ -185,7 +203,6 @@ Item {
     function rebuild(): void {
         for (const a of overlayApplets) a.destroy()
         overlayApplets = []
-        if (!overlayActive) return
         for (const c of overlayContent) overlayApplets.push(c.createObject(overlayPanel))
     }
 
@@ -202,6 +219,7 @@ Item {
         panelOrigin: Qt.point(panelClip.x + root.activePanel.x, panelClip.y + root.activePanel.y)
         // Segments only react to clicks once fully in Rails mode (0.99 = "close enough").
         interactive: root.collapse > 0.99
+        flash: Config.overlaySwap === "colour" ? Math.sin(Math.PI * Chrome.swap) : 0
         onAppletClicked: applet => root.appletClicked(applet)
         x: 0
         y: panelClip.y + panel.y
@@ -213,7 +231,8 @@ Item {
     // button, narrowed to the rail's width, its caption faded out in the first half of the
     // transition). Placed at its placeholder's (autohideSlot) position, in root coordinates.
     Button {
-        visible: !Chrome.active
+        visible: Chrome.swap < 1 && !Chrome.handover
+        opacity: 1 - Chrome.swap
         x: 0
         y: autohideSlot.y + panel.y + panelClip.y
         width: root.mix(Theme.columnWidth, Theme.leftRailWidth)

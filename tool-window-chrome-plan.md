@@ -111,6 +111,9 @@ Chrome.displaced(id)                                  // signal: id lost the chr
   `Chrome.topPanel`/`Chrome.bottomPanel` through a `Loader` when an overlay is
   active, and the desktop items otherwise. The desktop items stay in the tree
   and are only hidden, so their state (media, tasks, clock) is not reset.
+- The swap is animated by `Chrome.swap` (0 to 1). `Config.overlaySwap` picks
+  the style: tuck (default), roll, cascade, or colour. The animated panels are
+  clipped so they never draw over the rails or elbows. See DesignConventions.md 3.4.
 - `hits` and the `mask` need no structural change. They already follow the
   drawn geometry, so they follow the swapped content as long as the overlay's
   content keeps the same size rules.

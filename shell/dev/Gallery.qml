@@ -31,12 +31,12 @@ PanelWindow {
     property real progress: open ? 1 : 0
     Behavior on progress { NumberAnimation { duration: Theme.animNormal; easing.type: Theme.easing } }
     property bool mapped: false
-    onOpenChanged: if (open) enter()
+    onOpenChanged: {
+        if (open) enter()
+        else Chrome.release("gallery")   // the panels swap back while the window fades out
+    }
     onProgressChanged: {
-        if (progress === 0 && !open) {
-            mapped = false
-            Chrome.release("gallery")
-        }
+        if (progress === 0 && !open) mapped = false
     }
     Component.onCompleted: if (open) enter()
     function enter(): void {

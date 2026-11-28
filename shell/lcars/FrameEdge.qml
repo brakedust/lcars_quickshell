@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import qs.services
 
 // One edge of the LCARS frame (mockups/ver03): an elbow whose horizontal arm
 // continues as the edge's rail, an LCARS panel next to it that holds the
@@ -50,12 +51,28 @@ Item {
     property real collapse: 0                    // 0 = full frame, 1 = rails only
     property var peeked: null                    // the applet slid out in Rails mode
 
-    // An active overlay takes over the panel: the desktop applets are hidden and the
-    // Components in `overlayContent` (one Applet each) are created in their place.
-    property bool overlayActive: false
+    // An active overlay takes over the panel (see Chrome.qml): `swap` runs 0 (desktop) to 1
+    // (overlay) and `swapStyle` picks how the two panels trade places. The desktop applets
+    // and the overlay's Components (`overlayContent`, one Applet each) are both kept, and the
+    // one that is more than half swapped in is the rail's applet source.
+    property real swap: 0
+    property string swapStyle: "tuck"            // tuck | roll | cascade | colour
+    property bool handover: false                // one overlay is handing the chrome to another
     property var overlayContent: []
     property var overlayApplets: []
-    readonly property var activePanel: overlayActive ? overlayPanel : panel
+    readonly property bool overlayOnTop: swap >= 0.5 || handover
+    readonly property var activePanel: overlayOnTop ? overlayPanel : panel
+    // +1 for the bottom edge, -1 for the top edge: the direction a tucked panel moves in.
+    readonly property int tuckDir: isTop ? -1 : 1
+
+    // Per-applet amount (0..1) for the Cascade style; 1 (no change) for the other styles.
+    // `incoming` is true for the overlay's panel, false for the desktop's.
+    function cascadeAmount(a: Item, incoming: bool): real {
+        if (swapStyle !== "cascade") return 1
+        const index = Math.max(0, a.parent.children.filter(c => c.isApplet).indexOf(a))
+        const p = Chrome.stagger(swap, index)
+        return incoming ? p : 1 - p
+    }
 
     signal elbowClicked
     signal appletClicked(var applet)
@@ -84,13 +101,15 @@ Item {
         color: Theme.black
     }
 
-    // The panel slides behind the rail, so it's clipped at the rail's inner edge.
-    // (`clip: true` hides everything drawn outside this Item's rectangle, and also
-    // stops pointer events from reaching hidden parts.)
+    // The panel slides behind the rail, so it's clipped at the rail's inner edge. For an
+    // elbow edge the clip also starts at the elbow's vertical arm, so a sliding panel never
+    // draws under the elbow. (`clip: true` hides everything drawn outside this Item's
+    // rectangle, and also stops pointer events from reaching hidden parts.)
     Item {
         id: panelClip
+        x: root.elbow ? Theme.columnWidth : 0
         y: root.isTop ? Theme.railThickness : 0
-        width: root.width
+        width: root.width - x
         height: root.height - Theme.railThickness
         clip: true
 
@@ -108,9 +127,9 @@ Item {
         Rectangle {
             visible: root.hairline
             opacity: 1 - root.collapse
-            x: root.elbow ? Theme.columnWidth + Theme.px(10) : 0
+            x: root.elbow ? Theme.px(10) : 0
             y: root.isTop ? parent.height - height : 0
-            width: root.width - x
+            width: parent.width - x
             height: Math.ceil(Theme.borderWidth)
             color: Theme.hairline
         }
@@ -120,12 +139,17 @@ Item {
         // though each applet is wider than its content (by appletMargin on each side).
         RowLayout {
             id: panel
-            visible: !root.overlayActive
-            x: root.elbow ? Theme.columnWidth + root.panelInset - root.appletBleed : 0
+            visible: root.swap < 1 && !root.handover
+            x: root.elbow ? root.panelInset - root.appletBleed : 0
             y: root.isTop ? Theme.railGap : parent.height - Theme.railGap - Theme.rowHeight
-            width: root.width - x - Theme.px(10) + root.appletBleed
+            width: panelClip.width - x - Theme.px(10) + root.appletBleed
             height: Theme.rowHeight
             spacing: Theme.gap
+            opacity: root.swapStyle === "colour" ? 1 - root.swap : 1
+            transform: Translate {
+                x: root.swapStyle === "roll" ? -root.swap * panelClip.width : 0
+                y: root.swapStyle === "tuck" ? root.tuckDir * root.swap * panelClip.height : 0
+            }
 
             // What an Applet needs to know (see Applet.qml): its parent is this RowLayout,
             // so it reads these properties through `parent`.
@@ -136,6 +160,7 @@ Item {
             function hiddenOffset(a: Item): real {
                 return root.isTop ? -(y + a.y + a.height) : panelClip.height - (y + a.y)
             }
+            function swapAmountFor(a: Item): real { return root.cascadeAmount(a, false) }
 
             // Secondary screens have no elbow: a leading pill with the output name instead.
             Pill {
@@ -151,22 +176,27 @@ Item {
         // whichever one is active. Its applets are created by `rebuild` below.
         RowLayout {
             id: overlayPanel
-            visible: root.overlayActive
+            visible: root.swap > 0
             x: panel.x
             y: panel.y
             width: panel.width
             height: panel.height
             spacing: Theme.gap
+            opacity: root.swapStyle === "colour" ? root.swap : 1
+            transform: Translate {
+                x: root.swapStyle === "roll" ? (1 - root.swap) * panelClip.width : 0
+                y: root.swapStyle === "tuck" ? root.tuckDir * (1 - root.swap) * panelClip.height : 0
+            }
 
             readonly property real collapse: root.collapse
             readonly property var peeked: root.peeked
             function hiddenOffset(a: Item): real {
                 return root.isTop ? -(y + a.y + a.height) : panelClip.height - (y + a.y)
             }
+            function swapAmountFor(a: Item): real { return root.cascadeAmount(a, true) }
         }
     }
 
-    onOverlayActiveChanged: rebuild()
     onOverlayContentChanged: rebuild()
     Component.onCompleted: rebuild()
 
@@ -175,7 +205,6 @@ Item {
     function rebuild(): void {
         for (const a of overlayApplets) a.destroy()
         overlayApplets = []
-        if (!overlayActive) return
         for (const c of overlayContent) overlayApplets.push(c.createObject(overlayPanel))
     }
 
@@ -192,6 +221,7 @@ Item {
         panelOrigin: Qt.point(panelClip.x + root.activePanel.x, panelClip.y + root.activePanel.y)
         // Only in Rails mode do clicks on a segment slide its applet out.
         interactive: root.collapse > 0.99
+        flash: root.swapStyle === "colour" ? Math.sin(Math.PI * root.swap) : 0
         onAppletClicked: applet => root.appletClicked(applet)
         segments: root.elbow ? root.segments
                              : [{ width: 120, color: Theme.slate500, cap: "left" }].concat(root.segments)

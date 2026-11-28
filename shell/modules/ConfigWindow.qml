@@ -19,7 +19,7 @@ PanelWindow {
 
     // Index into `sections`: the section shown in the main content.
     property int section: 0
-    readonly property var sections: ["AUTOHIDE", "DISPLAY", "WALLPAPER"]
+    readonly property var sections: ["AUTOHIDE", "DISPLAY", "WALLPAPER", "KEYBOARD"]
 
     // Open/close lifecycle, as in Launcher.qml: `progress` animates the fade, and `mapped`
     // keeps the surface up until the fade-out has finished.
@@ -27,12 +27,12 @@ PanelWindow {
     property real progress: open ? 1 : 0
     Behavior on progress { NumberAnimation { duration: Theme.animNormal; easing.type: Theme.easing } }
     property bool mapped: false
-    onOpenChanged: if (open) enter()
+    onOpenChanged: {
+        if (open) enter()
+        else Chrome.release("config")   // the panels swap back while the window fades out
+    }
     onProgressChanged: {
-        if (progress === 0 && !open) {
-            mapped = false
-            Chrome.release("config")
-        }
+        if (progress === 0 && !open) mapped = false
     }
     Component.onCompleted: if (open) enter()
     function enter(): void {
@@ -344,6 +344,16 @@ PanelWindow {
             }
 
             SettingRow {
+                page: 1
+                title: "OVERLAY SWAP"
+                hint: "How the panels trade places when an overlay opens"
+                Choice { label: "TUCK"; active: Config.overlaySwap === "tuck"; onClicked: Config.setOverlaySwap("tuck") }
+                Choice { label: "ROLL"; active: Config.overlaySwap === "roll"; onClicked: Config.setOverlaySwap("roll") }
+                Choice { label: "CASCADE"; active: Config.overlaySwap === "cascade"; onClicked: Config.setOverlaySwap("cascade") }
+                Choice { label: "COLOUR"; active: Config.overlaySwap === "colour"; onClicked: Config.setOverlaySwap("colour") }
+            }
+
+            SettingRow {
                 page: 2
                 title: "MODE"
                 hint: "Rotate the set, keep one image, or show the starfield"
@@ -380,6 +390,46 @@ PanelWindow {
                         }
                     }
                 }
+            }
+
+            SettingRow {
+                page: 3
+                title: "CONFIGURATION"
+                hint: "Opens and closes this overlay"
+                Label { text: "META + ,"; color: Theme.blue; size: Theme.fontValue }
+            }
+
+            SettingRow {
+                page: 3
+                title: "LAUNCHER"
+                hint: "Opens the launcher. Opening it from here hands the chrome over to it"
+                Label { text: "META + SPACE"; color: Theme.blue; size: Theme.fontValue }
+                Button {
+                    label: "OPEN"
+                    implicitWidth: Theme.px(140)
+                    labelSize: Theme.fontLabel
+                    onClicked: Overlays.setLauncher(true)
+                }
+            }
+
+            SettingRow {
+                page: 3
+                title: "SWITCHER"
+                hint: "Opens the window switcher"
+                Label { text: "META + X"; color: Theme.blue; size: Theme.fontValue }
+                Button {
+                    label: "OPEN"
+                    implicitWidth: Theme.px(140)
+                    labelSize: Theme.fontLabel
+                    onClicked: Overlays.setSwitcher(true)
+                }
+            }
+
+            SettingRow {
+                page: 3
+                title: "INSIDE AN OVERLAY"
+                hint: "Esc closes it. Tab and Shift+Tab move between its sections"
+                Label { text: "ESC  ·  TAB  ·  SHIFT + TAB"; color: Theme.blue; size: Theme.fontValue }
             }
         }
     }

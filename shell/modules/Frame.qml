@@ -283,8 +283,10 @@ Scope {
                 elbow: frame.primary
                 collapse: frame.collapse
                 peeked: frame.peeked
-                overlayActive: Chrome.active && frame.primary
-                overlayContent: Chrome.topPanel
+                swap: frame.primary ? Chrome.swap : 0
+                handover: frame.primary && Chrome.handover
+                swapStyle: Config.overlaySwap
+                overlayContent: frame.primary ? Chrome.topPanel : []
                 // `applet => …` is an arrow function taking the signal's parameter.
                 onAppletClicked: applet => frame.togglePeek(applet)
                 // A `Component` is a template that is not instantiated here; the elbow loads it
@@ -376,8 +378,10 @@ Scope {
                 elbow: frame.primary
                 collapse: frame.collapse
                 peeked: frame.peeked
-                overlayActive: Chrome.active && frame.primary
-                overlayContent: Chrome.bottomPanel
+                swap: frame.primary ? Chrome.swap : 0
+                handover: frame.primary && Chrome.handover
+                swapStyle: Config.overlaySwap
+                overlayContent: frame.primary ? Chrome.bottomPanel : []
                 onAppletClicked: applet => frame.togglePeek(applet)
                 elbowLabel: "ACCESS"
                 // The ACCESS elbow is a button: opens/closes the launcher overlay, and its colour

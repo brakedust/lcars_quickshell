@@ -18,7 +18,7 @@ LCARS_CACHE_DIR="$HOME/.cache/lcars"
 SESSION_DIRS=(/usr/local/share/wayland-sessions /usr/share/wayland-sessions)
 SESSION_BASENAME=lcars.desktop
 # Hidden .desktop files carrying X-KDE-Shortcuts (launcher Phase 6, terminal Phase 6).
-SHORTCUT_FILES=(lcars-launcher.desktop lcars-switcher.desktop lcars-frame.desktop)
+SHORTCUT_FILES=(lcars-launcher.desktop lcars-switcher.desktop lcars-frame.desktop lcars-config.desktop)
 
 # ---- options ---------------------------------------------------------------
 DRY=0; QUIET=0; VERBOSE=0

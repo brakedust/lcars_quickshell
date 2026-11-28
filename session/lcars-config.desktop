@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=LCARS Configuration
+Comment=Toggle the LCARS configuration overlay
+Exec=@QS@ ipc -c lcars call config toggle
+NoDisplay=true
+X-KDE-Shortcuts=Meta+S
