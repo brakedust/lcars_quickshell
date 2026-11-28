@@ -1,4 +1,5 @@
 import QtQuick
+import qs.services
 import QtQuick.Layouts
 
 // A rail: the thin segmented strip along a frame edge. Two modes:
@@ -121,7 +122,7 @@ Item {
             y: root.vertical ? modelData.start : 0
             width: root.vertical ? root.width : modelData.length
             height: root.vertical ? modelData.length : root.height
-            readonly property bool clickable: root.interactive && modelData.applet !== undefined && modelData.applet.peekable
+            readonly property bool clickable: root.interactive && modelData.applet !== undefined && modelData.applet.peekable && Config.appletPeek
             color: clickable && area.containsMouse ? Theme.slate100 : modelData.color
             rightCap: !root.vertical && modelData.cap === "right"
             Behavior on color { ColorAnimation { duration: Theme.animFast } }

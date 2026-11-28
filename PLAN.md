@@ -438,7 +438,11 @@ by `shell/services/Config.qml`; every key is optional (defaults below):
   "wallpaper": { "mode": "rotate",      // rotate | fixed | starfield
                  "intervalMin": 30, "fixed": "" },
   "autohide": { "mode": "rails",        // what AUTOHIDE switches to: rails | hidden
-                "animateWindows": true }, // maximized windows follow the animation
+                "animateWindows": true,  // maximized windows follow the animation
+                "retractMs": 300,        // ms per part of the hide animation
+                "edgesFirst": false,     // hide the top/bottom edges before the left column
+                "zoneIntervalMs": 33,    // how often windows are resized while animating (min 16)
+                "appletPeek": true },    // click a rail applet to slide it out in Rails mode
   "terminal": { "heightRatio": 0.5 },    // Phase 6
   "panel": { "buttonRadius": 5 }        // panel button corner radius (logical px)
 }
@@ -462,38 +466,39 @@ Shell-written state — `$XDG_STATE_HOME/lcars/state.json`:
   }
   ```
 
-### LCARS Configuration tool window (planned — not built yet)
+### LCARS Configuration tool window (first pass built)
 
-A tool window like the Monitors picker and the Gallery (opened from the
-launcher's **LCARS** group, plus `qs ipc -c lcars call config toggle`), where
-settings are changed with live feedback instead of editing `config.json`. Items
-we want in it (add to this list as ideas come up):
+A tool window like the Monitors picker and the Gallery (`shell/modules/ConfigWindow.qml`,
+opened from the launcher's **LCARS** group, plus `qs ipc -c lcars call config toggle`).
+Settings are changed with live feedback instead of editing `config.json`.
 
-- **Hide animation speed** — `Theme.animRetract` (ms per part; now 300) —
-  and the **order** of the two parts (left first / edges first).
-- **Window resize while hiding** — `autohide.animateWindows` (follow the
-  animation or resize once) and the **zone update rate** (now a fixed ~30 Hz,
-  33 ms, in `Frame.qml`).
-- **Hide mode** — what AUTOHIDE switches to (`autohide.mode`: rails | hidden).
-- **Applet peek** — enable/disable click-to-peek in Rails mode; (later)
-  dismiss behaviour.
-- **UI scale** (`uiScale`) and **primary screen** (`primaryScreen`), with the
-  per-screen overrides once those exist.
-- **Panel button corner radius** (`panel.buttonRadius`) and the applet
-  margin (`Theme.appletMargin`, now 8 px).
-- **Wallpapers** — mode (rotate | fixed | starfield), rotation interval, the
-  fixed wallpaper, per-screen choice.
+**Write rule (decided: option A)** — the tool writes `config.json` itself through
+the setters in `Config.qml`. A change rewrites the whole file, so keys outside
+the schema are dropped. Hand edits still work through `watchChanges`.
+
+Built in the first pass:
+
+- ✅ **Hide mode** — `autohide.mode` (rails | hidden).
+- ✅ **Hide animation speed** — `autohide.retractMs` (ms per part, default 300);
+  **hide order** — `autohide.edgesFirst` (default: left column first).
+- ✅ **Window resize while hiding** — `autohide.animateWindows`; **zone update rate**
+  — `autohide.zoneIntervalMs` (default 33 ms, min 16).
+- ✅ **Applet peek** — `autohide.appletPeek`.
+- ✅ **UI scale** (`uiScale`) and **primary screen** (`primaryScreen`).
+- ✅ **Panel button corner radius** — `panel.buttonRadius`.
+- ✅ **Wallpapers** — mode (rotate | fixed | starfield), `wallpaper.intervalMin`,
+  `wallpaper.fixed`.
+
+Still to do (add to this list as ideas come up):
+
+- **Applet margin** (`Theme.appletMargin`, now 8 px).
+- **Per-screen overrides** of wallpaper and uiScale (`screens`), once a second
+  monitor is in use.
 - **Monitors** — fold the existing picker in (which monitors, their order,
   thresholds for the red alert state, update interval of `SystemStats`).
 - **Terminal** (Phase 6b) — drop-down height ratio, shortcut, tab behaviour.
 - **Notifications** (Phase 6c) — popup position/duration, do-not-disturb.
 - **Applet segment colours** per applet.
-
-Open question: `config.json` is currently *read-only* to the shell (edited by
-hand, applied live). The tool needs a rule for writing — either write
-`config.json` itself (and keep hand edits working via `watchChanges`) or
-write settings to `state.json` and let them override the config. Decide
-before building it.
 
 ### Multi-monitor
 
@@ -610,7 +615,7 @@ The frame transition has two parts so that windows change size along one axis
 at a time: the **left column** (`Frame.leftLevel`) animates first, then the
 **top and bottom edges** together (`Frame.edgeLevel`). Revealing runs the
 reverse (edges first, then the left column). Each level goes 0 → 1 → 2 for
-`full` → `rails` → `hidden` (`Theme.animRetract` = 300 ms per step and per part,
+`full` → `rails` → `hidden` (`Config.retractMs` = 300 ms per step and per part,
 `OutCubic`: fast start, soft landing); `collapse = min(level, 1)` and
 `away = level − 1` drive the visuals of its part, so a mode change is
 continuous and can be interrupted/reversed (a screen without a left column

@@ -51,6 +51,12 @@ Singleton {
             run: () => { Overlays.monitorsOpen = true }
         },
         {
+            lcars: true, id: "lcars-config", name: "LCARS Configuration",
+            genericName: "Shell settings", comment: "Hide behaviour, scale, panels and wallpaper",
+            icon: "preferences-system", categories: [], keywords: ["settings", "configuration", "hide", "autohide", "scale", "wallpaper", "radius", "peek"],
+            run: () => { Overlays.configOpen = true }
+        },
+        {
             lcars: true, id: "lcars-gallery", name: "LCARS Gallery",
             genericName: "Component gallery", comment: "Every LCARS building block, for development",
             icon: "applications-development", categories: [], keywords: ["components", "theme", "design", "development"],

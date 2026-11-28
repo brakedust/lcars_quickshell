@@ -20,6 +20,7 @@ Singleton {
     // Dev convenience: start the shell with LCARS_GALLERY=1 to open the gallery at once.
     property bool galleryOpen: Quickshell.env("LCARS_GALLERY") === "1"
     property bool monitorsOpen: false
+    property bool configOpen: false
 
     function setLauncher(open: bool): void {
         if (open) switcherOpen = false

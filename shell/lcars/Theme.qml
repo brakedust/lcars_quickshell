@@ -86,11 +86,10 @@ Singleton {
     readonly property int fontDisplay: font(40)
 
     // ---- motion -------------------------------------------------------------
-    // Durations in milliseconds. animRetract is one part of the hide animation (the left
-    // column, then the top and bottom edges). `easing` holds an Easing enum value (an int);
-    // use it as `easing.type: Theme.easing`.
+    // Durations in milliseconds. The hide animation's per-part duration is Config.retractMs
+    // (autohide.retractMs); the left column and the top/bottom edges run one after the other.
+    // `easing` holds an Easing enum value (an int); use it as `easing.type: Theme.easing`.
     readonly property int animFast: 150     // hover and colour changes
     readonly property int animNormal: 220   // panels and peeked applets sliding
-    readonly property int animRetract: 300
     readonly property int easing: Easing.OutCubic
 }

@@ -105,13 +105,17 @@ Scope {
         const revealing = targetLevel < Math.max(leftLevel, edgeLevel)
         // Duration proportional to the distance left, so a reversed transition takes only
         // as long as it needs (at least 1 ms, so a part that has nothing to do ends at once).
-        const step = lvl => Math.max(1, Math.abs(targetLevel - lvl) * Theme.animRetract)
+        const step = lvl => Math.max(1, Math.abs(targetLevel - lvl) * Config.retractMs)
         const leftMs = primary ? step(leftLevel) : 1       // no left column on other screens
         const edgeMs = step(edgeLevel)
         hideSeq.stop()
         revealSeq.stop()
-        // Point the chosen sequence's two steps at the target and start it.
+        // Point the chosen sequence's two steps at the target and start it. Hiding runs the
+        // left column first (unless autohide.edgesFirst); revealing runs the reverse.
         const seq = revealing ? revealSeq : hideSeq
+        const leftFirst = revealing ? Config.edgesFirst : !Config.edgesFirst
+        seq.firstProperty = leftFirst ? "leftLevel" : "edgeLevel"
+        seq.secondProperty = leftFirst ? "edgeLevel" : "leftLevel"
         for (const m of [seq.first, seq.second]) {
             m.to = targetLevel
             m.duration = m.property === "leftLevel" ? leftMs : edgeMs
@@ -147,9 +151,10 @@ Scope {
     property real leftSampled: 0
     property real edgeSampled: 0
     function sync(): void { leftSampled = leftLevel; edgeSampled = edgeLevel }
-    // 33 ms ≈ 30 Hz; only ticks while one of the animations runs.
+    // Sampled every Config.zoneIntervalMs (default 33 ms ≈ 30 Hz); only ticks while one of
+    // the animations runs.
     Timer {
-        interval: 33
+        interval: Config.zoneIntervalMs
         repeat: true
         running: hideSeq.running || revealSeq.running
         onTriggered: frame.sync()

@@ -21,7 +21,7 @@ import qs.services
 //   * per screen: a Wallpaper and a Frame (the LCARS rails/panels/elbows);
 //   * on the primary screen only: notification popups, the launcher and the
 //     switcher overlays;
-//   * on demand: the Gallery and MonitorPicker tool windows (LazyLoader);
+//   * on demand: the Gallery, MonitorPicker and ConfigWindow tool windows (LazyLoader);
 //   * IpcHandlers, i.e. commands for scripts and keyboard shortcuts, run as
 //     `qs ipc -c lcars call <target> <function> [args]`, e.g.
 //     `qs ipc -c lcars call launcher toggle` (KWin shortcuts use these because
@@ -91,6 +91,13 @@ ShellRoot {
         }
     }
 
+    LazyLoader {
+        active: Overlays.configOpen
+        ConfigWindow {
+            onVisibleChanged: if (!visible) Overlays.configOpen = false
+        }
+    }
+
     // Also instantiates the Notifications singleton (the D-Bus server).
     // (Singletons are created lazily on first use, so something must touch it.)
     NotificationPopups { screen: root.primaryScreen }
@@ -125,6 +132,13 @@ ShellRoot {
         function selected(): string { return Monitors.selected.join(",") }
         // Scripting: `qs ipc -c lcars call monitors set cpu,gpu,disk`
         function set(ids: string): void { Config.setMonitorIds(ids.split(",").filter(i => i !== "")) }
+    }
+
+    IpcHandler {
+        target: "config"
+        function toggle(): void { Overlays.configOpen = !Overlays.configOpen }
+        function open(): void { Overlays.configOpen = true }
+        function close(): void { Overlays.configOpen = false }
     }
 
     // Meta+Space (session/lcars-launcher.desktop) and the ACCESS elbow.

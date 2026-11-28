@@ -6,11 +6,13 @@ import QtQuick
 
 // Settings for the whole shell, split into two JSON files with different owners:
 //
-//   config: $XDG_CONFIG_HOME/lcars/config.json  — written by YOU, read-only to the shell.
+//   config: $XDG_CONFIG_HOME/lcars/config.json  — edited by hand OR by the LCARS
+//           Configuration window (ConfigWindow.qml, through the setters below).
 //           Watched for changes, so edits apply live (no restart). Schema: PLAN.md →
 //           "Configuration file". Every key is optional; the defaults are the property
 //           values in the `cfg` adapter below, so a missing file or key is fine, and
-//           invalid JSON simply keeps the last good values.
+//           invalid JSON simply keeps the last good values. A change made through a
+//           setter rewrites the whole file (keys not in the schema are dropped).
 //   state:  $XDG_STATE_HOME/lcars/state.json    — written by the SHELL, so it survives
 //           restarts. Holds choices made in the UI: `frameMode` (full | rails | hidden,
 //           the AUTOHIDE button) and `monitors` (the left-column monitor picker).
@@ -54,6 +56,12 @@ Singleton {
     readonly property bool animateWindows: cfg.autohide.animateWindows
     readonly property real terminalHeightRatio: cfg.terminal.heightRatio
     readonly property int panelButtonRadius: cfg.panel.buttonRadius          // logical px, scaled by uiScale at use
+    // Hide animation: ms per part (at least 1), which part goes first, and the zone update period.
+    readonly property int retractMs: Math.max(1, cfg.autohide.retractMs)
+    readonly property bool edgesFirst: cfg.autohide.edgesFirst
+    readonly property int zoneIntervalMs: Math.max(16, cfg.autohide.zoneIntervalMs)
+    // Click a rail applet to slide it out in Rails mode.
+    readonly property bool appletPeek: cfg.autohide.appletPeek
 
     // Per-screen setting with a global fallback: screenValue("DP-3", "wallpaper", "")
     // returns config.screens["DP-3"].wallpaper, or "" if that output/key isn't set.
@@ -62,6 +70,20 @@ Singleton {
         const s = screens ? screens[name] : undefined
         return s && s[key] !== undefined ? s[key] : fallback
     }
+
+    // ---- config setters (each one rewrites config.json, see configFile) -----
+    function setUiScale(scale: real): void { cfg.uiScale = scale }
+    function setPrimaryScreen(name: string): void { cfg.primaryScreen = name }
+    function setPanelButtonRadius(radius: int): void { cfg.panel.buttonRadius = radius }
+    function setWallpaperMode(mode: string): void { cfg.wallpaper.mode = mode }
+    function setWallpaperIntervalMin(minutes: int): void { cfg.wallpaper.intervalMin = minutes }
+    function setWallpaperFixed(id: string): void { cfg.wallpaper.fixed = id }
+    function setAutohideMode(mode: string): void { cfg.autohide.mode = mode === "hidden" ? "hidden" : "rails" }
+    function setAnimateWindows(on: bool): void { cfg.autohide.animateWindows = on }
+    function setRetractMs(ms: int): void { cfg.autohide.retractMs = ms }
+    function setEdgesFirst(on: bool): void { cfg.autohide.edgesFirst = on }
+    function setZoneIntervalMs(ms: int): void { cfg.autohide.zoneIntervalMs = ms }
+    function setAppletPeek(on: bool): void { cfg.autohide.appletPeek = on }
 
     // ---- state ------------------------------------------------------------
     // Frame mode: full = rails + panels, rails = only the rails (Rails mode), hidden = nothing.
@@ -97,6 +119,8 @@ Singleton {
         onFileChanged: reload()
         // A missing config file is normal; stay quiet.
         printErrors: false
+        // Set through the setters above (not on load): save the whole document.
+        onAdapterUpdated: writeAdapter()
         JsonAdapter {
             id: cfg
             property real uiScale: 1.0
@@ -111,6 +135,10 @@ Singleton {
             property JsonObject autohide: JsonObject {
                 property string mode: "rails"
                 property bool animateWindows: true
+                property int retractMs: 300
+                property bool edgesFirst: false
+                property int zoneIntervalMs: 33
+                property bool appletPeek: true
             }
             property JsonObject terminal: JsonObject {
                 property real heightRatio: 0.5
