@@ -105,15 +105,16 @@ why "the login screen reads /usr/local/share/wayland-sessions (admin-owned) — 
 SESSION_FILE="$(installed_session_file)"
 if [ -n "$SESSION_FILE" ]; then note "already installed at $SESSION_FILE → keep that path"
 else SESSION_FILE="${SESSION_DIRS[0]}/$SESSION_BASENAME"; note "will install at $SESSION_FILE"; fi
-note "the login manager sets DESKTOP_SESSION to this exact path; the systemd files below key off it"
+note "the login manager sets DESKTOP_SESSION to the session name (SDDM) or the full path (others); the systemd files below match both"
 result "OK"
 
 # ---- 5 ------------------------------------------------------------------------
 step "Install the systemd user unit and the plasmashell drop-in"
 why "in the LCARS session systemd skips plasmashell and starts 'qs -c lcars' in its place; other sessions are unaffected"
+SESSION_ID="${SESSION_BASENAME%.desktop}"
 # < <(…) instead of a pipe: put_file must run in this shell to set PUT_CHANGED.
-put_file "$UNIT_FILE" < <(render "$REPO_DIR/session/lcars-shell.service" "SESSION_FILE=$SESSION_FILE" "QS=$QS_BIN"); c1=$PUT_CHANGED
-put_file "$DROPIN_FILE" < <(render "$REPO_DIR/session/plasma-plasmashell-lcars.conf" "SESSION_FILE=$SESSION_FILE"); c2=$PUT_CHANGED
+put_file "$UNIT_FILE" < <(render "$REPO_DIR/session/lcars-shell.service" "SESSION_ID=$SESSION_ID" "SESSION_FILE=$SESSION_FILE" "QS=$QS_BIN"); c1=$PUT_CHANGED
+put_file "$DROPIN_FILE" < <(render "$REPO_DIR/session/plasma-plasmashell-lcars.conf" "SESSION_ID=$SESSION_ID" "SESSION_FILE=$SESSION_FILE"); c2=$PUT_CHANGED
 run systemctl --user daemon-reload || die "daemon-reload failed"
 if [ "$DRY" = 0 ] && systemctl --user is-enabled lcars-shell.service >/dev/null 2>&1; then
   note "lcars-shell.service already enabled"

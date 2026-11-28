@@ -5,7 +5,9 @@
 Description=LCARS Quickshell
 PartOf=graphical-session.target
 After=plasma-ksmserver.service
-ConditionEnvironment=DESKTOP_SESSION=@SESSION_FILE@
+# The login manager decides the DESKTOP_SESSION form: SDDM uses the session name, others the full path.
+ConditionEnvironment=|DESKTOP_SESSION=@SESSION_ID@
+ConditionEnvironment=|DESKTOP_SESSION=@SESSION_FILE@
 
 [Service]
 ExecStart=@QS@ -c lcars

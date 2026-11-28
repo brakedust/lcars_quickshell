@@ -35,14 +35,14 @@ head_ "Session entry"
 SESSION_FILE="$(installed_session_file)"
 if [ -n "$SESSION_FILE" ]; then ok "$SESSION_FILE"; else bad "lcars.desktop in ${SESSION_DIRS[*]}"; fi
 info "this session: DESKTOP_SESSION=${DESKTOP_SESSION:-<unset>}"
-if [ -n "$SESSION_FILE" ] && [ "${DESKTOP_SESSION:-}" = "$SESSION_FILE" ]; then info "→ you are in the LCARS session"
+if [ -n "$SESSION_FILE" ] && { [ "${DESKTOP_SESSION:-}" = "$SESSION_FILE" ] || [ "${DESKTOP_SESSION:-}" = "${SESSION_BASENAME%.desktop}" ]; }; then info "→ you are in the LCARS session"
 else info "→ you are not in the LCARS session"; fi
 
 head_ "systemd"
 if [ -e "$UNIT_FILE" ]; then
   ok "$UNIT_FILE ($(systemctl --user is-enabled lcars-shell.service 2>/dev/null))"
   info "lcars-shell.service: $(systemctl --user show lcars-shell.service -p ActiveState --value) / condition $(systemctl --user show lcars-shell.service -p ConditionResult --value) / restarts $(systemctl --user show lcars-shell.service -p NRestarts --value)"
-  grep -q "DESKTOP_SESSION=${SESSION_FILE:-none}$" "$UNIT_FILE" 2>/dev/null || info "unit condition does not match the installed session path — rerun install"
+  grep -q "DESKTOP_SESSION=${SESSION_BASENAME%.desktop}$" "$UNIT_FILE" 2>/dev/null && grep -q "DESKTOP_SESSION=${SESSION_FILE:-none}$" "$UNIT_FILE" 2>/dev/null || info "unit condition does not match the installed session — rerun install"
 else bad "$UNIT_FILE"; fi
 if [ -e "$DROPIN_FILE" ]; then ok "$DROPIN_FILE"; else bad "$DROPIN_FILE"; fi
 info "plasmashell: $(systemctl --user show plasma-plasmashell.service -p ActiveState --value) / condition $(systemctl --user show plasma-plasmashell.service -p ConditionResult --value)"
