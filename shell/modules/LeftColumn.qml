@@ -166,8 +166,10 @@ Item {
         ColumnLayout {
             id: overlayPanel
             visible: Chrome.swap > 0 || Chrome.handover
+            // Inset from the rail like the desktop applets (their Layout.leftMargin).
+            x: Theme.gap
             y: panel.y
-            width: panel.width
+            width: panel.width - Theme.gap
             height: panel.height
             spacing: Theme.gap
             opacity: Config.overlaySwap === "colour" ? Chrome.swap : 1
