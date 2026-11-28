@@ -1,4 +1,4 @@
-# Plan: tool windows own the rails and panels while active
+# Plan: LCARS overlays own the rails and panels while active
 
 Status: PLAN ONLY. Nothing is implemented until the user approves.
 
@@ -16,28 +16,34 @@ Today the LCARS chrome has two separate owners:
   category column and its own search panel. It duplicates the rail and panel
   look instead of reusing the frame's.
 
-The floating tool windows (`ConfigWindow`, `MonitorPicker`, `Gallery`) have no
-chrome of their own. They sit on top of the desktop frame, which keeps showing
-the desktop's content.
+Two of the overlays (`MonitorPicker`, `ConfigWindow`) are floating
+`FloatingWindow`s. They are ordinary desktop windows that the compositor
+decorates and places, and they have no LCARS chrome of their own. They sit on
+top of the desktop frame, which keeps showing the desktop's content. The
+launcher and switcher are full-area layer-shell overlays, which is the model
+the user wants for all of them.
 
-The request: while an LCARS tool window is active, its rails and panels should
-replace the desktop's rail and panel content. The chrome should stay visible
-regardless of the desktop's AUTOHIDE state, and the launcher should stop
-drawing its own copy.
+The request: LCARS overlays should behave like the launcher, not like windowed
+applications. While an overlay is active, its rails and panels should replace
+the desktop's rail and panel content. The chrome should stay visible regardless
+of the desktop's AUTOHIDE state, and the launcher should stop drawing its own
+copy.
 
 ## 2. Goals
 
-1. A tool window can declare the content of the left rail and of the top and
-   bottom panels it wants (for example: category buttons, a back button, a
+1. An overlay can declare the content of the left rail and of the top and
+   bottom panels it wants (for example: category buttons, a section list, a
    title, a close button).
-2. While a tool window is active, the frame shows that content instead of the
+2. While an overlay is active, the frame shows that content instead of the
    desktop content.
-3. While a tool window is active, the chrome is visible even when
+3. While an overlay is active, the chrome is visible even when
    `Config.frameMode` is `hidden` (and is not forced into `full` otherwise;
    see decision D1).
-4. The launcher uses the same mechanism, and its private rails and panels are
+4. Every overlay is a full-area layer-shell surface inside the frame, like the
+   launcher. None of them is a `FloatingWindow`.
+5. The launcher uses the same mechanism, and its private rails and panels are
    removed.
-5. When no tool is active, behaviour is unchanged (no regression to AUTOHIDE,
+6. When no overlay is active, behaviour is unchanged (no regression to AUTOHIDE,
    applet peek, primary/secondary screens, hit regions).
 
 ## 3. Current facts that constrain the design
@@ -48,39 +54,39 @@ drawing its own copy.
   edgeLevel) < 1.999`.
 - `win.mask` is `hits` (the rectangles of the visible chrome) unless a peek is
   open, in which case it is `null` (the whole window takes input). A
-  tool-driven chrome must update `hits` as well, or clicks pass through.
+  overlay-driven chrome must update `hits` as well, or clicks pass through.
 - Secondary screens have no left column and no elbows. Their clock and
   stardate go into the top panel (`!frame.primary` items, Frame.qml ~313–343).
 - The launcher and switcher are layer-shell overlays (`WlrLayer.Top`, with
   `exclusiveZone: 0`). The frame's zone reservers keep them inside the
   application area.
 - `Overlays` already holds one-at-a-time flags (`launcherOpen`,
-  `switcherOpen`) and the floating-window flags (`monitorsOpen`, `configOpen`,
-  `galleryOpen`). The IPC and launcher entries set these flags.
-- `Config.frameMode` is persisted in `state.json`. The tool window must not
-  overwrite it, so that the desktop's mode is back when the tool closes.
+  `switcherOpen`) and the window flags (`monitorsOpen`, `configOpen`,
+  `galleryOpen`). The IPC and launcher entries set these flags. Once all
+  overlays are full-area, the flags can share one "active overlay" state.
+- `Config.frameMode` is persisted in `state.json`. An overlay must not
+  overwrite it, so that the desktop's mode is back when the overlay closes.
 
 ## 4. Proposed design
 
 ### 4.1 A "chrome" contract
 
-Introduce `services/Chrome.qml` (singleton) that holds the active tool's
+Introduce `services/Chrome.qml` (singleton) that holds the active overlay's
 descriptor:
 
 ```
-Chrome.active        // null, or the id of the active tool ("config", "launcher" ...)
+Chrome.active        // null, or the id of the active overlay ("config", "launcher" ...)
 Chrome.rail          // Component | null   – replaces LeftColumn's content
 Chrome.topPanel      // Component | null   – replaces the top panel's applets
 Chrome.bottomPanel   // Component | null   – replaces the bottom panel's applets
-Chrome.request(id, { rail, topPanel, bottomPanel })   // a tool claims the chrome
+Chrome.request(id, { rail, topPanel, bottomPanel })   // an overlay claims the chrome
 Chrome.release(id)                                    // only if it is the owner
 ```
 
-- Ownership is single: a second `request` while one is active is refused
-  (or takes over, if the newer request is a launcher from the same screen;
-  see decision D3).
-- Tools call `request` in `onVisibleChanged`/`Component.onCompleted`, and
-  `release` on close. A `LazyLoader`-driven window is destroyed on close, so
+- Ownership is single. A second `request` while one is active closes the
+  current owner and takes the chrome (decision D3, newest wins).
+- Overlays call `request` in `onVisibleChanged`/`Component.onCompleted`, and
+  `release` on close. A `LazyLoader`-driven overlay is destroyed on close, so
   `Component.onDestruction` must also release.
 - Descriptors are `Component`s so that the frame can instantiate them per
   screen (each `Frame` instance gets its own copy, `primary` decides whether the
@@ -95,18 +101,17 @@ Chrome.release(id)                                    // only if it is the owner
       Chrome.active !== null ? Chrome.minLevel : (desktop level from Config.frameMode)
   ```
 
-  `Chrome.minLevel` is `0` (full) or `1` (rails), chosen by the tool (decision
-  D1). Hidden is never used while a tool is active, which meets goal 3 without
-  touching `Config.frameMode`.
+  `Chrome.minLevel` is `0` (full, decision D1). Hidden is never used while an
+  overlay is active, which meets goal 3 without touching `Config.frameMode`.
 - The left column and the top and bottom panels show `Chrome.rail` and
-  `Chrome.topPanel`/`Chrome.bottomPanel` through a `Loader` when a tool is
+  `Chrome.topPanel`/`Chrome.bottomPanel` through a `Loader` when an overlay is
   active, and the desktop items otherwise. The desktop items stay in the tree
   and are only hidden, so their state (media, tasks, clock) is not reset.
 - `hits` and the `mask` need no structural change. They already follow the
-  drawn geometry, so they follow the swapped content as long as the tool's
+  drawn geometry, so they follow the swapped content as long as the overlay's
   content keeps the same size rules.
-- Hiding the desktop's autohide sequence while a tool is active must not
-  animate the tool's chrome away. While `Chrome.active` is set the target
+- Hiding the desktop's autohide sequence while an overlay is active must not
+  animate the overlay's chrome away. While `Chrome.active` is set the target
   level is fixed, so the sequences are not started by `frameMode` changes.
 
 ### 4.3 Launcher changes
@@ -121,61 +126,91 @@ Chrome.release(id)                                    // only if it is the owner
   `Chrome.release("launcher")` runs with the close, so the chrome returns to
   the desktop content.
 
-### 4.4 Floating tool windows (Config, Monitors, Gallery)
+### 4.4 Config, Monitors and Gallery become overlays
 
-- Each one requests the chrome on show and releases it on close. The rail
-  holds a `CLOSE` button and the window's title; the top panel holds the
-  section names (for example AUTOHIDE / DISPLAY / WALLPAPER in ConfigWindow).
-- The floating window itself stays a `FloatingWindow` (decision D2 can
-  change this).
+- Each one is a full-area layer-shell `PanelWindow`, built the same way as
+  `Launcher.qml`: a black backdrop covering the application area, and its
+  main content inside it. Each requests the chrome on show and releases it on
+  close.
+- `ConfigWindow.qml` and `MonitorPicker.qml` stop being `FloatingWindow`s. Their
+  own title bars and CLOSE buttons move into the chrome (4.6). Their layouts
+  (`ColumnLayout` with a header row) become the main content only.
+- Gallery is a development tool (`LCARS_GALLERY`). It is a dev-only overlay on
+  the same mechanism (Q1 in section 5).
 
 ### 4.5 Keyboard and input
 
-- While a tool is active the frame's `WlrLayershell.keyboardFocus` stays
-  `None` unless a peek is open, as today. The tool's own window keeps
-  focus. Esc closes the tool (`Overlays` flag reset), which releases the
+- While an overlay is active the frame's `WlrLayershell.keyboardFocus` stays
+  `None` unless a peek is open, as today. The overlay's own window keeps
+  focus. Esc closes the overlay (`Overlays` flag reset), which releases the
   chrome.
+
+### 4.6 Per-overlay split: rail, top panel, main content
+
+Proposed split for review. Nothing here is built yet.
+
+| Overlay | Left rail | Top panel | Main content |
+|---|---|---|---|
+| Launcher | Category buttons (ALL plus `Apps.groups`), beside the white rail segment. Tab and Shift+Tab cycle them. | Title and result counter (the header) | Full-area black backdrop, the search field above the list, then the scrolling app list for the selected category |
+| Switcher | Thin header column (`Theme.leftRailWidth`) with the window count | Title | The filter field above the window cards, then the window cards in a grid |
+| Config | Section list (AUTOHIDE, DISPLAY, WALLPAPER), which switches the main content to one section at a time, and CLOSE | Title ("LCARS CONFIGURATION") and a note that changes save at once | The `SettingRow` controls for the selected section only |
+| Monitors | Count (`Monitors.count / Monitors.max`) and CLOSE | Title ("SYSTEM MONITORS") and the instruction or limit warning | The monitor cards (live `MonitorReadout`, SHOWN/HIDDEN, note) in a Flow |
+| Gallery (dev only) | Defined when Gallery is ported (Phase 4) | Defined when Gallery is ported | Defined when Gallery is ported |
+
+Decided during review:
+
+- Q1. Gallery stays a dev-only overlay on the same mechanism.
+- Q2. The launcher search field stays in the main content, directly above the
+  list. The top panel holds only the title and counter, because the panel is too
+  cramped for typing.
+- Q3. The Config section list switches the main content between sections, one
+  visible at a time. This matches current desktop settings paradigms.
+- Q4. The Switcher filter field stays in the main content, above the window
+  cards.
 
 ## 5. Decisions the user needs to make
 
-- **D1 — level while a tool is active.** Options:
-  (a) full chrome (rails and panels) while any tool is open, ignoring the
-  desktop mode (recommended: matches "rails and panels should be shown
-  regardless of the UI visibility state");
-  (b) rails only, with panels hidden;
-  (c) the tool chooses per window.
-- **D2 — floating tool windows versus overlays.** Options:
-  (a) keep Config, Monitors and Gallery as floating windows, and only give them
-  chrome (recommended, smaller change);
-  (b) turn every tool into a full-area overlay like the launcher, so the
-  application area is always the tool's.
-- **D3 — conflicts.** When a tool asks for the chrome while another tool
-  owns it: (a) refuse and keep the first (recommended); (b) the newest wins and
-  the previous tool is closed; (c) stack, so that release returns to the
-  previous owner.
-- **D4 — secondary screens.** Show the tool's rail on the primary screen only
-  (matches the desktop's rule), or on every screen with a top panel?
-- **D5 — desktop hidden mode while a tool is open.** Does the desktop's
-  AUTOHIDE button still work while a tool is open (it would change only the
-  desktop mode, applied when the tool closes), or is it disabled?
+- **D1 — decided: full chrome while an overlay is open.** The rails and panels
+  are shown in full, regardless of `Config.frameMode`.
+- **D2 — decided: every overlay is a full-area overlay.** Config, Monitors and
+  Switcher, like the launcher, are full-area layer-shell surfaces. The
+  application area belongs to the overlay, and no overlay is a windowed
+  application. Gallery is a development-only item (Q1).
+- **D3 — decided: newest wins.** When an overlay asks for the chrome while
+  another overlay owns it, the previous overlay is closed and the new one takes
+  the chrome.
+- **D4 — decided: primary screen only.** The overlay's rail and panels show on
+  the primary screen. Secondary screens keep their desktop content (clock and
+  stardate in the top panel), as today.
+- **D5 — decided: AUTOHIDE is unavailable while an overlay is open.** The
+  AUTOHIDE button is hidden from the rail while an overlay is active, so
+  `Config.frameMode` cannot change during an overlay. It returns when the
+  overlay closes.
+- **Q1 — Gallery.** Decided: a dev-only overlay on the same mechanism.
+- **Q2 to Q4.** Decided in 4.6: search and filter stay in the main content, and
+  the Config sections switch one at a time.
+- **Q1 — Gallery.** Decided: a dev-only overlay on the same mechanism.
+- **Q2 to Q4.** Decided in 4.6: search and filter stay in the main content, and
+  the Config sections switch one at a time.
 
 ## 6. Phases
 
 1. **Chrome service and a Frame switch.** Add `services/Chrome.qml`, the
    effective level, and the rail/top/bottom `Loader` swap. Test with a
-   throw-away tool that requests a rail with two buttons (nested dev run,
+   throw-away overlay that requests a rail with two buttons (nested dev run,
    `dev-nested.sh`, `qs ipc`).
-2. **Hidden-mode override.** Verify that with `frameMode = hidden` a tool
-   brings the chrome back, and that closing the tool hides it again. Check that
+2. **Hidden-mode override.** Verify that with `frameMode = hidden` an overlay
+   brings the chrome back, and that closing the overlay hides it again. Check that
    `win` is mapped during the reveal and the hit mask follows.
 3. **Port the launcher.** Move its category column and search into the chrome,
    and delete its private header and column. Check keyboard focus, Esc, Enter,
    the group cycling (Tab) and the close animation.
-4. **Port the floating windows.** ConfigWindow first (rail with CLOSE, top
-   panel with section names), then MonitorPicker and Gallery.
-5. **Secondary screens and multi-monitor.** Apply D4, then check a second
+4. **Port the overlays.** ConfigWindow first (rail with section list and CLOSE,
+   top panel with title), then MonitorPicker. Convert each from `FloatingWindow`
+   to a full-area layer-shell surface. Gallery follows Q1.
+5. **Secondary screens and multi-monitor.** Confirm D4 (primary only), then check a second
    output in the nested dev run (`--outputs 2`).
-6. **Docs.** Update PLAN.md (the chrome contract, the tool-window section and
+6. **Docs.** Update PLAN.md (the chrome contract, the LCARS overlays section and
    the state rules) and the file headers of Frame, Launcher and ConfigWindow.
 
 ## 7. Risks
@@ -183,13 +218,13 @@ Chrome.release(id)                                    // only if it is the owner
 - **Mask and hit regions.** A swapped rail with a different width changes the
   hit rectangles. A wrong mask means clicks fall through the chrome, or the
   chrome blocks the desktop. Test each swap.
-- **Lost state.** The desktop items must keep their state while hidden by a
-  tool (the Loader approach in 4.2 avoids re-creation). Verify that media and
-  task state survive a tool open and close.
-- **Animation fights.** A `frameMode` change during a tool must not restart
+- **Lost state.** The desktop items must keep their state while hidden by an
+  overlay (the Loader approach in 4.2 avoids re-creation). Verify that media and
+  task state survive an overlay open and close.
+- **Animation fights.** A `frameMode` change during an overlay must not restart
   the hide sequences. The effective-level binding must be checked against the
   sequences in `Frame.qml`.
-- **Ownership leaks.** A tool that is destroyed without `release` (a crash, or
+- **Ownership leaks.** An overlay that is destroyed without `release` (a crash, or
   the LazyLoader unloading it) would leave the chrome stuck. Use
   `Component.onDestruction` and a check in `Chrome` that the owner still exists.
 - **Launcher regression.** The launcher is the most-used overlay, so its
@@ -199,7 +234,7 @@ Chrome.release(id)                                    // only if it is the owner
 
 - Nested dev run with a single output, then two outputs (`dev-nested.sh
   --outputs 2`).
-- For each tool: open, check the chrome, change `frameMode` through
+- For each overlay: open, check the chrome, change `frameMode` through
   `qs ipc -c lcars call frame setMode hidden`, close, and check the desktop
   mode is back.
 - Check no QML errors in the log (the existing harmless Button `enabled`
