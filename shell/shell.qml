@@ -77,26 +77,10 @@ ShellRoot {
     // it again when false, so a closed tool window costs nothing. Closing the
     // window itself (its X button) hides it without touching the flag, so
     // onVisibleChanged resets the flag; otherwise the next "open" would be a no-op.
-    LazyLoader {
-        active: Overlays.galleryOpen
-        Gallery {
-            onVisibleChanged: if (!visible) Overlays.galleryOpen = false
-        }
-    }
-
-    LazyLoader {
-        active: Overlays.monitorsOpen
-        MonitorPicker {
-            onVisibleChanged: if (!visible) Overlays.monitorsOpen = false
-        }
-    }
-
-    LazyLoader {
-        active: Overlays.configOpen
-        ConfigWindow {
-            onVisibleChanged: if (!visible) Overlays.configOpen = false
-        }
-    }
+    // The overlays are always loaded and fade in and out with their Overlays.*Open flags.
+    Gallery { screen: root.primaryScreen }
+    MonitorPicker { screen: root.primaryScreen }
+    ConfigWindow { screen: root.primaryScreen }
 
     // Also instantiates the Notifications singleton (the D-Bus server).
     // (Singletons are created lazily on first use, so something must touch it.)
@@ -116,7 +100,8 @@ ShellRoot {
         function toggleAutohide(): void { Config.toggleAutohide() }
     }
 
-    // Floating tool windows: the flags live in Overlays and the LazyLoaders above react.
+    // The overlays' windows (Gallery, MonitorPicker, ConfigWindow) are listed above;
+    // each shows itself while its Overlays flag is set.
     IpcHandler {
         target: "gallery"
         function toggle(): void { Overlays.galleryOpen = !Overlays.galleryOpen }

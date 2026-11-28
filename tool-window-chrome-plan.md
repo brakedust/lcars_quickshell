@@ -148,6 +148,14 @@ Chrome.displaced(id)                                  // signal: id lost the chr
   `None` unless a peek is open, as today. The overlay's own window keeps
   focus. Esc closes the overlay (`Overlays` flag reset), which releases the
   chrome.
+- Tab and Shift+Tab cycle the sections of an overlay's left rail, wrapping at
+  both ends. The launcher sets the rule (Key_Tab forward, Key_Backtab for
+  Shift+Tab). Config follows it; Monitors and Gallery have no sections, so Tab
+  does nothing there.
+- Overlays fade out rather than vanish. Each one is always loaded, with a
+  `progress` value that animates to the `Overlays` flag, and it unmaps and
+  releases the chrome only once the fade has finished (Launcher, Switcher,
+  ConfigWindow, MonitorPicker and Gallery all use this).
 
 ### 4.6 Per-overlay split: rail, top panel, main content
 
@@ -159,7 +167,7 @@ Proposed split for review. Nothing here is built yet.
 | Switcher | Thin header column (`Theme.leftRailWidth`) with the window count | Title | The filter field above the window cards, then the window cards in a grid |
 | Config | Section list (AUTOHIDE, DISPLAY, WALLPAPER), which switches the main content to one section at a time, and CLOSE | Title ("LCARS CONFIGURATION") and a note that changes save at once | The `SettingRow` controls for the selected section only |
 | Monitors | Count (`Monitors.count / Monitors.max`) and CLOSE | Title ("SYSTEM MONITORS") and the instruction or limit warning | The monitor cards (live `MonitorReadout`, SHOWN/HIDDEN, note) in a Flow |
-| Gallery (dev only) | Defined when Gallery is ported (Phase 4) | Defined when Gallery is ported | Defined when Gallery is ported |
+| Gallery (dev only) | CLOSE only (no sections) | Title ("LCARS COMPONENT GALLERY") | The component sections, scrolling, below the top panel |
 
 Decided during review:
 

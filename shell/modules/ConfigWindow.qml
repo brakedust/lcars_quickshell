@@ -1,24 +1,138 @@
 import Quickshell
 import Quickshell.Io
+import Quickshell.Wayland
 import QtQuick
 import QtQuick.Layouts
 import qs.lcars
 import qs.services
 
-// Tool window for the shell's settings. Every control writes through a Config setter, which
-// saves config.json, so the choice is kept and the shell reacts at once (the same file a
-// hand edit changes). Each row reads its value back from Config, so the buttons always show
-// what is in effect. Created on demand by a LazyLoader in shell.qml while Overlays.configOpen
-// is true; opened from the launcher's LCARS group or `qs ipc -c lcars call config toggle`.
-// Closing the window (CLOSE, or the window manager) sets `visible` to false, and shell.qml's
-// `onVisibleChanged` then clears Overlays.configOpen, which unloads it.
-FloatingWindow {
+// Settings overlay ("LCARS CONFIGURATION"). A full-area overlay on the primary screen, like the
+// launcher: the frame's rail holds the section list and CLOSE, its top panel holds the title,
+// and the main content shows one section at a time. Every control writes through a Config
+// setter, which saves config.json, so the choice is kept and the shell reacts at once (the same
+// file a hand edit changes). Each row reads its value back from Config, so the buttons always
+// show what is in effect. Opened from the launcher's LCARS group or `qs ipc -c lcars call config toggle`.
+// Closing (CLOSE, Esc, or a newer overlay taking the chrome) clears Overlays.configOpen; the
+// window then fades out, unmaps, and gives the chrome back.
+PanelWindow {
     id: root
 
-    title: "LCARS configuration"
-    implicitWidth: Theme.px(900)
-    implicitHeight: Theme.px(860)
-    color: Theme.black
+    // Index into `sections`: the section shown in the main content.
+    property int section: 0
+    readonly property var sections: ["AUTOHIDE", "DISPLAY", "WALLPAPER"]
+
+    // Open/close lifecycle, as in Launcher.qml: `progress` animates the fade, and `mapped`
+    // keeps the surface up until the fade-out has finished.
+    readonly property bool open: Overlays.configOpen
+    property real progress: open ? 1 : 0
+    Behavior on progress { NumberAnimation { duration: Theme.animNormal; easing.type: Theme.easing } }
+    property bool mapped: false
+    onOpenChanged: if (open) enter()
+    onProgressChanged: {
+        if (progress === 0 && !open) {
+            mapped = false
+            Chrome.release("config")
+        }
+    }
+    Component.onCompleted: if (open) enter()
+    function enter(): void {
+        Chrome.request("config", { rail: [sectionsPart, closePart], topPanel: [titlePart] })
+        mapped = true
+        Qt.callLater(() => backdrop.forceActiveFocus())
+    }
+
+    function close(): void { Overlays.configOpen = false }
+    // Next/previous section, wrapping at both ends (same as the launcher's category cycling).
+    function cycleSection(delta: int): void {
+        section = (section + delta + sections.length) % sections.length
+    }
+
+    // A newer overlay took the chrome (newest wins, decision D3): close.
+    Connections {
+        target: Chrome
+        function onDisplaced(id: string): void { if (id === "config") root.close() }
+    }
+
+    visible: mapped
+    // Full-area layer surface, as the launcher is (see Launcher.qml for why).
+    anchors { top: true; bottom: true; left: true; right: true }
+    exclusiveZone: 0
+    color: "transparent"
+    WlrLayershell.layer: WlrLayer.Top
+    WlrLayershell.namespace: "lcars-config"
+    WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+
+    // Chrome parts (Chrome.request), created inside the frame's panels.
+    Component {
+        id: sectionsPart
+        Applet {
+            vertical: true
+            segmentColor: Theme.white
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: Theme.gap
+                Repeater {
+                    model: root.sections
+                    delegate: Button {
+                        required property string modelData
+                        required property int index
+                        Layout.fillWidth: true
+                        implicitHeight: Theme.px(36)
+                        labelSize: Theme.fontBody
+                        label: modelData
+                        active: index === root.section
+                        onClicked: root.section = index
+                    }
+                }
+            }
+        }
+    }
+    Component {
+        id: closePart
+        Applet {
+            vertical: true
+            segmentColor: Theme.slate700
+            Layout.fillHeight: true
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                spacing: Theme.gap
+                Item { Layout.fillHeight: true }
+                Button {
+                    Layout.fillWidth: true
+                    label: "CLOSE"
+                    labelSize: Theme.fontBody
+                    onClicked: root.close()
+                }
+            }
+        }
+    }
+    Component {
+        id: titlePart
+        Applet {
+            Layout.fillWidth: true
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Theme.px(24)
+                Label {
+                    text: "LCARS CONFIGURATION"
+                    color: Theme.blue
+                    size: Theme.font(30)
+                }
+                Label {
+                    text: "SAVED TO CONFIG.JSON"
+                    color: Theme.blueDim
+                    size: Theme.fontBody
+                }
+                Item { Layout.fillWidth: true }
+                Box {
+                    implicitWidth: Theme.px(150)
+                    implicitHeight: Theme.px(30)
+                    label: root.sections[root.section]
+                }
+            }
+        }
+    }
 
     // The wallpaper ids come from the manifest that prescale.sh writes into the cache.
     FileView {
@@ -32,7 +146,10 @@ FloatingWindow {
     component SettingRow: RowLayout {
         property string title: ""
         property string hint: ""
+        // Index of the section (root.sections) this row belongs to; hidden rows take no space.
+        property int page: 0
         default property alias controls: slot.data
+        visible: page === root.section
         Layout.fillWidth: true
         spacing: Theme.px(16)
 
@@ -93,8 +210,29 @@ FloatingWindow {
         labelSize: Theme.fontLabel
     }
 
+    // Opaque backdrop that hides the desktop; it holds keyboard focus (Esc, Tab, Shift+Tab).
+    // Section buttons take no focus, so the focus stays here after a click.
+    Rectangle {
+        id: backdrop
+        anchors.fill: parent
+        color: Theme.black
+        opacity: root.progress
+        focus: true
+        Keys.onPressed: event => {
+            switch (event.key) {
+            case Qt.Key_Escape: root.close(); break
+            case Qt.Key_Tab: root.cycleSection(1); break
+            // Shift+Tab arrives as Key_Backtab, not Key_Tab.
+            case Qt.Key_Backtab: root.cycleSection(-1); break
+            default: return
+            }
+            event.accepted = true
+        }
+    }
+
     Flickable {
-        anchors { fill: parent; margins: Theme.px(24) }
+        anchors { fill: parent; margins: Theme.px(16) }
+        opacity: root.progress
         contentHeight: column.implicitHeight
         contentWidth: width
         clip: true
@@ -105,22 +243,8 @@ FloatingWindow {
             width: parent.width
             spacing: Theme.px(14)
 
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: Theme.px(14)
-                Label { text: "SHELL CONFIGURATION"; color: Theme.blue; size: Theme.fontValue }
-                Label {
-                    text: "SAVED TO CONFIG.JSON"
-                    color: Theme.slate700
-                    size: Theme.fontLabel
-                    Layout.fillWidth: true
-                }
-                Button { label: "CLOSE"; onClicked: root.visible = false }
-            }
-
-            Label { text: "AUTOHIDE"; color: Theme.slate300; size: Theme.fontBody }
-
             SettingRow {
+                page: 0
                 title: "HIDE MODE"
                 hint: "What AUTOHIDE switches to from the full frame"
                 Choice { label: "RAILS"; active: Config.autohideMode === "rails"; onClicked: Config.setAutohideMode("rails") }
@@ -128,6 +252,7 @@ FloatingWindow {
             }
 
             SettingRow {
+                page: 0
                 title: "HIDE SPEED"
                 hint: "Milliseconds per part of the hide animation"
                 Stepper {
@@ -138,6 +263,7 @@ FloatingWindow {
             }
 
             SettingRow {
+                page: 0
                 title: "HIDE ORDER"
                 hint: "Which part moves first when hiding"
                 Choice { label: "LEFT FIRST"; active: !Config.edgesFirst; onClicked: Config.setEdgesFirst(false) }
@@ -145,6 +271,7 @@ FloatingWindow {
             }
 
             SettingRow {
+                page: 0
                 title: "WINDOW RESIZE"
                 hint: "Maximized windows follow the animation, or resize once at the end"
                 Choice { label: "FOLLOW"; active: Config.animateWindows; onClicked: Config.setAnimateWindows(true) }
@@ -152,6 +279,7 @@ FloatingWindow {
             }
 
             SettingRow {
+                page: 0
                 title: "ZONE UPDATE"
                 hint: "How often windows are resized while the frame animates"
                 Stepper {
@@ -162,15 +290,15 @@ FloatingWindow {
             }
 
             SettingRow {
+                page: 0
                 title: "APPLET PEEK"
                 hint: "Click a rail applet to slide it out in Rails mode"
                 Choice { label: "ON"; active: Config.appletPeek; onClicked: Config.setAppletPeek(true) }
                 Choice { label: "OFF"; active: !Config.appletPeek; onClicked: Config.setAppletPeek(false) }
             }
 
-            Label { text: "DISPLAY"; color: Theme.slate300; size: Theme.fontBody }
-
             SettingRow {
+                page: 1
                 title: "UI SCALE"
                 hint: "Multiplies every size in the shell"
                 Repeater {
@@ -185,6 +313,7 @@ FloatingWindow {
             }
 
             SettingRow {
+                page: 1
                 title: "PRIMARY SCREEN"
                 hint: "The screen with the left column and elbows"
                 Choice {
@@ -204,6 +333,7 @@ FloatingWindow {
             }
 
             SettingRow {
+                page: 1
                 title: "PANEL BUTTON RADIUS"
                 hint: "Corner radius of panel buttons, in logical pixels"
                 Stepper {
@@ -213,9 +343,8 @@ FloatingWindow {
                 }
             }
 
-            Label { text: "WALLPAPER"; color: Theme.slate300; size: Theme.fontBody }
-
             SettingRow {
+                page: 2
                 title: "MODE"
                 hint: "Rotate the set, keep one image, or show the starfield"
                 Choice { label: "ROTATE"; active: Config.wallpaperMode === "rotate"; onClicked: Config.setWallpaperMode("rotate") }
@@ -224,6 +353,7 @@ FloatingWindow {
             }
 
             SettingRow {
+                page: 2
                 title: "ROTATION INTERVAL"
                 hint: "Minutes between images in rotate mode"
                 Stepper {
@@ -234,6 +364,7 @@ FloatingWindow {
             }
 
             SettingRow {
+                page: 2
                 title: "FIXED IMAGE"
                 hint: "The image shown in fixed mode"
                 Flow {

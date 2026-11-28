@@ -1,31 +1,109 @@
 import Quickshell
+import Quickshell.Wayland
 import QtQuick
 import QtQuick.Layouts
 import qs.lcars
+import qs.services
 
 // Dev window showing every component of qs.lcars (lcars/*.qml), laid out like
 // mockups/ver03/components.svg so the two can be compared side by side.
 // Open it from the launcher's LCARS group ("LCARS Gallery") or with
-// `qs ipc -c lcars call gallery toggle`; shell.qml loads it on demand
-// (LazyLoader bound to Overlays.galleryOpen), or at startup with LCARS_GALLERY=1.
+// `qs ipc -c lcars call gallery toggle`; shell.qml shows it when Overlays.galleryOpen is set
+// (or at startup with LCARS_GALLERY=1).
+//
+// A full-area overlay like the config window: the frame's top panel holds the title,
+// its rail holds CLOSE, and Esc or CLOSE fades it out and gives the chrome back.
 //
 // The UI SCALE buttons set Theme.uiScale for the whole shell (handy for checking
 // layouts from HD to 4K); the value is temporary and config.json's uiScale wins
 // again when it changes. Text such as the "BAR" section title and the "SINGLE BAR"
 // note keeps the old name of the rail (the component is Rail).
 //
-// FloatingWindow is Quickshell's ordinary top-level desktop window (a normal
-// movable, resizable window, not part of the layer-shell frame). The rest is
-// plain QtQuick: Flickable (scroll area), ColumnLayout/RowLayout (stack their
+// The rest is plain QtQuick: Flickable (scroll area), ColumnLayout/RowLayout (stack their
 // children), Repeater (one delegate per model item).
-FloatingWindow {
+PanelWindow {
     // `id` names this object for use in expressions elsewhere in the file.
     id: root
 
-    title: "LCARS component gallery"
-    implicitWidth: 1220
-    implicitHeight: 900
-    color: Theme.black
+    // Open/close lifecycle, as in ConfigWindow.qml: `progress` fades, `mapped` keeps the
+    // surface up until the fade-out has finished.
+    readonly property bool open: Overlays.galleryOpen
+    property real progress: open ? 1 : 0
+    Behavior on progress { NumberAnimation { duration: Theme.animNormal; easing.type: Theme.easing } }
+    property bool mapped: false
+    onOpenChanged: if (open) enter()
+    onProgressChanged: {
+        if (progress === 0 && !open) {
+            mapped = false
+            Chrome.release("gallery")
+        }
+    }
+    Component.onCompleted: if (open) enter()
+    function enter(): void {
+        Chrome.request("gallery", { rail: [closePart], topPanel: [titlePart] })
+        mapped = true
+        Qt.callLater(() => backdrop.forceActiveFocus())
+    }
+    function close(): void { Overlays.galleryOpen = false }
+
+    // A newer overlay took the chrome (newest wins, decision D3): close.
+    Connections {
+        target: Chrome
+        function onDisplaced(id: string): void { if (id === "gallery") root.close() }
+    }
+
+    visible: mapped
+    anchors { top: true; bottom: true; left: true; right: true }
+    exclusiveZone: 0
+    color: "transparent"
+    WlrLayershell.layer: WlrLayer.Top
+    WlrLayershell.namespace: "lcars-gallery"
+    WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+
+    // Chrome parts (Chrome.request), created inside the frame's panels.
+    Component {
+        id: closePart
+        Applet {
+            vertical: true
+            segmentColor: Theme.slate700
+            Layout.fillHeight: true
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                spacing: Theme.gap
+                Item { Layout.fillHeight: true }
+                Button {
+                    Layout.fillWidth: true
+                    label: "CLOSE"
+                    labelSize: Theme.fontBody
+                    onClicked: root.close()
+                }
+            }
+        }
+    }
+    Component {
+        id: titlePart
+        Applet {
+            Layout.fillWidth: true
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Theme.px(24)
+                Label { text: "LCARS COMPONENT GALLERY"; color: Theme.blue; size: Theme.font(30) }
+                Label { text: "COMPONENTS OF QS.LCARS"; color: Theme.blueDim; size: Theme.fontBody }
+                Item { Layout.fillWidth: true }
+            }
+        }
+    }
+
+    // Opaque backdrop that hides the desktop; it holds keyboard focus so Esc closes.
+    Rectangle {
+        id: backdrop
+        anchors.fill: parent
+        color: Theme.black
+        opacity: root.progress
+        focus: true
+        Keys.onEscapePressed: root.close()
+    }
 
     // `component Name: Type { ... }` is an inline component: a reusable type private
     // to this file. Section = a headline row (title + note) above a column of demos.
@@ -51,7 +129,8 @@ FloatingWindow {
     // The window scrolls vertically when the sections are taller than the window.
     Flickable {
         anchors.fill: parent
-        anchors.margins: Theme.px(30)
+        anchors.margins: Theme.px(16)
+        opacity: root.progress
         contentHeight: column.implicitHeight
         clip: true
 

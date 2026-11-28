@@ -4,10 +4,10 @@ import Quickshell
 import QtQuick
 
 // Which full-area overlay is open (launcher and switcher are mutually exclusive),
-// plus the floating tool windows opened from the launcher's LCARS group.
+// plus the other overlays opened from the launcher's LCARS group.
 //
 // A singleton holding only plain flags: the windows themselves (modules/Launcher,
-// Switcher; the Gallery and MonitorPicker via LazyLoaders in shell.qml) bind their
+// Switcher, MonitorPicker, ConfigWindow; dev/Gallery) bind their
 // visibility to these, so setting a flag from anywhere (IPC commands, the ACCESS
 // elbow, launcher entries in Apps.lcarsEntries) opens or closes the window.
 // `property bool x: v` declares a mutable property with an initial value; assigning
