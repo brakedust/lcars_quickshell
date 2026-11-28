@@ -38,7 +38,10 @@ Item {
     // `onDestruction` run when this object is created / destroyed.
     readonly property bool wanted: collapse < 0.999 || peeked !== null
     onWantedChanged: wanted ? SystemStats.users++ : SystemStats.users--
-    Component.onCompleted: if (wanted) SystemStats.users++
+    Component.onCompleted: {
+        if (wanted) SystemStats.users++
+        rebuild()
+    }
     Component.onDestruction: if (wanted) SystemStats.users--
 
     // Black behind the rail.
@@ -75,6 +78,7 @@ Item {
         // it. It stops short of the clip's right edge, leaving a margin before the hairline.
         ColumnLayout {
             id: panel
+            visible: !Chrome.active
             y: Theme.gap
             width: Theme.columnWidth - Theme.leftRailWidth
             height: parent.height - 2 * Theme.gap
@@ -150,6 +154,39 @@ Item {
                 }
             }
         }
+
+        // The overlay's panel (see Chrome.qml): same geometry as `panel`. Its applets are
+        // created by `rebuild` below, so the rail can draw a segment beside each of them.
+        ColumnLayout {
+            id: overlayPanel
+            visible: root.overlayActive
+            x: panel.x
+            y: panel.y
+            width: panel.width
+            height: panel.height
+            spacing: Theme.gap
+
+            readonly property real collapse: root.collapse
+            readonly property var peeked: root.peeked
+            function hiddenOffset(a: Item): real { return -(x + a.x + a.width) }
+        }
+    }
+
+    readonly property bool overlayActive: Chrome.active
+    readonly property var overlayContent: Chrome.rail
+    property var overlayApplets: []
+    readonly property var activePanel: overlayActive ? overlayPanel : panel
+
+    onOverlayActiveChanged: rebuild()
+    onOverlayContentChanged: rebuild()
+
+    // Replaces the overlay's applets: each Component in `overlayContent` is instantiated as
+    // a child of `overlayPanel` (see FrameEdge.rebuild for the same pattern).
+    function rebuild(): void {
+        for (const a of overlayApplets) a.destroy()
+        overlayApplets = []
+        if (!overlayActive) return
+        for (const c of overlayContent) overlayApplets.push(c.createObject(overlayPanel))
     }
 
     // The left rail. In applet mode (`appletPanel`) it collects the panel's visible Applets
@@ -159,10 +196,10 @@ Item {
     Rail {
         id: leftRail
         vertical: true
-        appletPanel: panel
+        appletPanel: root.activePanel
         // The panel sits inside the clip item, so the rail needs the panel's origin in this
         // item's coordinates to line its segments up with the applets.
-        panelOrigin: Qt.point(panelClip.x + panel.x, panelClip.y + panel.y)
+        panelOrigin: Qt.point(panelClip.x + root.activePanel.x, panelClip.y + root.activePanel.y)
         // Segments only react to clicks once fully in Rails mode (0.99 = "close enough").
         interactive: root.collapse > 0.99
         onAppletClicked: applet => root.appletClicked(applet)
@@ -176,6 +213,7 @@ Item {
     // button, narrowed to the rail's width, its caption faded out in the first half of the
     // transition). Placed at its placeholder's (autohideSlot) position, in root coordinates.
     Button {
+        visible: !Chrome.active
         x: 0
         y: autohideSlot.y + panel.y + panelClip.y
         width: root.mix(Theme.columnWidth, Theme.leftRailWidth)

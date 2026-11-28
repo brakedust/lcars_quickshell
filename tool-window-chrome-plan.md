@@ -75,22 +75,26 @@ Introduce `services/Chrome.qml` (singleton) that holds the active overlay's
 descriptor:
 
 ```
-Chrome.active        // null, or the id of the active overlay ("config", "launcher" ...)
-Chrome.rail          // Component | null   – replaces LeftColumn's content
-Chrome.topPanel      // Component | null   – replaces the top panel's applets
-Chrome.bottomPanel   // Component | null   – replaces the bottom panel's applets
+Chrome.active        // false, or true while an overlay owns the chrome
+Chrome.owner         // "" or the id of the active overlay ("config", "launcher" ...)
+Chrome.rail          // [Component]  – Applets replacing LeftColumn's content
+Chrome.topPanel      // [Component]  – Applets replacing the top panel's content
+Chrome.bottomPanel   // [Component]  – Applets replacing the bottom panel's content
 Chrome.request(id, { rail, topPanel, bottomPanel })   // an overlay claims the chrome
 Chrome.release(id)                                    // only if it is the owner
+Chrome.displaced(id)                                  // signal: id lost the chrome
 ```
 
-- Ownership is single. A second `request` while one is active closes the
-  current owner and takes the chrome (decision D3, newest wins).
-- Overlays call `request` in `onVisibleChanged`/`Component.onCompleted`, and
-  `release` on close. A `LazyLoader`-driven overlay is destroyed on close, so
-  `Component.onDestruction` must also release.
-- Descriptors are `Component`s so that the frame can instantiate them per
-  screen (each `Frame` instance gets its own copy, `primary` decides whether the
-  rail is shown).
+- Each part is a **list of `Component`s, one per `Applet`**. The rail finds
+  applets among its panel's children, so the frame instantiates each Component
+  inside its panel (a Loader would nest them, and the rail would not see them).
+  Each frame instance creates its own copies, so every screen gets its own
+  applets; `primary` decides whether the rail is shown.
+- Ownership is single. A second `request` while one is active displaces the
+  current owner (decision D3, newest wins) and the displaced overlay closes.
+- Overlays call `request` when they open and `release` when they close. A
+  `LazyLoader`-driven overlay is destroyed on close, so `Component.onDestruction`
+  must also release.
 
 ### 4.2 Frame changes
 

@@ -50,6 +50,13 @@ Item {
     property real collapse: 0                    // 0 = full frame, 1 = rails only
     property var peeked: null                    // the applet slid out in Rails mode
 
+    // An active overlay takes over the panel: the desktop applets are hidden and the
+    // Components in `overlayContent` (one Applet each) are created in their place.
+    property bool overlayActive: false
+    property var overlayContent: []
+    property var overlayApplets: []
+    readonly property var activePanel: overlayActive ? overlayPanel : panel
+
     signal elbowClicked
     signal appletClicked(var applet)
 
@@ -113,6 +120,7 @@ Item {
         // though each applet is wider than its content (by appletMargin on each side).
         RowLayout {
             id: panel
+            visible: !root.overlayActive
             x: root.elbow ? Theme.columnWidth + root.panelInset - root.appletBleed : 0
             y: root.isTop ? Theme.railGap : parent.height - Theme.railGap - Theme.rowHeight
             width: root.width - x - Theme.px(10) + root.appletBleed
@@ -138,6 +146,37 @@ Item {
                 Layout.fillHeight: true
             }
         }
+
+        // The overlay's panel: same geometry as `panel`, so the rail and the applets line up
+        // whichever one is active. Its applets are created by `rebuild` below.
+        RowLayout {
+            id: overlayPanel
+            visible: root.overlayActive
+            x: panel.x
+            y: panel.y
+            width: panel.width
+            height: panel.height
+            spacing: Theme.gap
+
+            readonly property real collapse: root.collapse
+            readonly property var peeked: root.peeked
+            function hiddenOffset(a: Item): real {
+                return root.isTop ? -(y + a.y + a.height) : panelClip.height - (y + a.y)
+            }
+        }
+    }
+
+    onOverlayActiveChanged: rebuild()
+    onOverlayContentChanged: rebuild()
+    Component.onCompleted: rebuild()
+
+    // Replaces the overlay's applets: the old ones are destroyed and each Component in
+    // `overlayContent` is instantiated as a child of `overlayPanel`.
+    function rebuild(): void {
+        for (const a of overlayApplets) a.destroy()
+        overlayApplets = []
+        if (!overlayActive) return
+        for (const c of overlayContent) overlayApplets.push(c.createObject(overlayPanel))
     }
 
     // The rail follows the panel's applets (applet mode) when there is an elbow; secondary
@@ -148,9 +187,9 @@ Item {
         x: root.elbow ? root.elbowWidth + Theme.gap : 0
         y: root.isTop ? 0 : root.height - height
         width: root.width - x
-        appletPanel: root.elbow ? panel : null
+        appletPanel: root.elbow ? root.activePanel : null
         // The panel sits inside panelClip, which is offset from the rail's parent.
-        panelOrigin: Qt.point(panelClip.x + panel.x, panelClip.y + panel.y)
+        panelOrigin: Qt.point(panelClip.x + root.activePanel.x, panelClip.y + root.activePanel.y)
         // Only in Rails mode do clicks on a segment slide its applet out.
         interactive: root.collapse > 0.99
         onAppletClicked: applet => root.appletClicked(applet)

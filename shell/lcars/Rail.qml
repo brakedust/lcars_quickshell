@@ -53,6 +53,9 @@ Item {
     // panel can size itself from `applets.length` without a binding loop.
     // (`isApplet` is a marker property declared by Applet.qml; other children lack it.)
     readonly property var applets: {
+        // Reading childrenRect re-runs this when applets are created in the panel: a
+        // child list has no change signal of its own.
+        const _ = appletPanel ? appletPanel.childrenRect : null
         const out = []
         const kids = appletPanel ? appletPanel.children : []
         for (let i = 0; i < kids.length; i++) {

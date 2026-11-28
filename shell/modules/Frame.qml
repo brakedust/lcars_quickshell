@@ -63,8 +63,11 @@ Scope {
     readonly property string screenInfo: modelData.width + " × " + modelData.height
                                          + (primary ? " · PRIMARY" : " · SECONDARY")
 
-    // The requested mode as a number: full 0, rails 1, hidden 2.
-    readonly property int targetLevel: Config.frameMode === "hidden" ? 2 : Config.frameMode === "rails" ? 1 : 0
+    // The requested mode as a number: full 0, rails 1, hidden 2. An active overlay on the
+    // primary screen forces the chrome to its minimum level (decision D1), without touching
+    // Config.frameMode, so the desktop mode comes back when the overlay closes.
+    readonly property int targetLevel: (Chrome.active && primary) ? Chrome.minLevel
+        : Config.frameMode === "hidden" ? 2 : Config.frameMode === "rails" ? 1 : 0
     // What is currently drawn (fractions = mid-transition). Left column and top/bottom edges
     // have separate levels so they can animate one after the other, so windows change size
     // along one axis at a time (see `go`). `zoneLevel` only ever holds whole levels: it is
@@ -280,6 +283,8 @@ Scope {
                 elbow: frame.primary
                 collapse: frame.collapse
                 peeked: frame.peeked
+                overlayActive: Chrome.active && frame.primary
+                overlayContent: Chrome.topPanel
                 // `applet => …` is an arrow function taking the signal's parameter.
                 onAppletClicked: applet => frame.togglePeek(applet)
                 // A `Component` is a template that is not instantiated here; the elbow loads it
@@ -371,6 +376,8 @@ Scope {
                 elbow: frame.primary
                 collapse: frame.collapse
                 peeked: frame.peeked
+                overlayActive: Chrome.active && frame.primary
+                overlayContent: Chrome.bottomPanel
                 onAppletClicked: applet => frame.togglePeek(applet)
                 elbowLabel: "ACCESS"
                 // The ACCESS elbow is a button: opens/closes the launcher overlay, and its colour
