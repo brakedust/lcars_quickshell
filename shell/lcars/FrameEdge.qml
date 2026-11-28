@@ -80,7 +80,7 @@ Item {
     default property alias content: panel.data
 
     // With applets the panel starts/ends where their segments do, so the content stays put.
-    readonly property int appletBleed: rail.applets.length > 0 ? Theme.appletMargin : 0
+    readonly property int appletBleed: rail.applets.length > 0 ? Theme.px(Config.appletMargin, 0) : 0
 
     readonly property bool isTop: edge === "top"
     readonly property int panelInset: Theme.px(30)      // gap between the left column and the panel content

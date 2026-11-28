@@ -2,6 +2,7 @@ pragma Singleton
 
 import Quickshell
 import QtQuick
+import qs.services
 
 // LCARS design tokens: palette, metrics, fonts, motion.
 // Metrics are base values (logical px at uiScale 1.0, from mockups/ver03);
@@ -43,7 +44,6 @@ Singleton {
     readonly property color black: "#000000"
 
     // ---- metrics (scaled) -------------------------------------------------
-    readonly property int appletMargin: px(8, 3)    // how far an applet's rail segment overhangs its content
     readonly property int rowHeight: px(40, 24)     // one row of controls in a panel: buttons, task boxes, pills
     readonly property int railGap: px(10, 4)       // rail → panel content
     readonly property int columnWidth: px(150, 80)          // the left column: left rail + left panel; also an elbow's vertical arm
@@ -51,7 +51,7 @@ Singleton {
     readonly property int elbowOuterRadius: px(32, 12)      // full-size elbow: outer corner radius
     readonly property int elbowInnerRadius: px(14, 6)       // full-size elbow: inner (concave) radius
     readonly property int elbowArm: px(72, 30)          // horizontal reach of an elbow beyond the column
-    readonly property int railThickness: px(14, 8)  // every rail, on every edge
+    readonly property int railThickness: px(Config.railThickness, 1)  // every rail, on every edge (config: panel.railThickness)
     readonly property int railOuterRadius: px(20, 8)        // thin (Rails mode) elbow radii
     readonly property int railInnerRadius: px(8, 4)
     // Space a rail reserves (rail + small gap), i.e. the exclusive zone in Rails mode.

@@ -258,7 +258,7 @@ code, and no Starfleet/Federation logos or other trademarks.
 | Term | Meaning | Code |
 |---|---|---|
 | **frame** | Everything LCARS draws around the application (content) area: rails, panels and elbows, on every edge. | `modules/Frame.qml` |
-| **rail** | The thin (14 px, `railThickness`) segmented coloured strip along a screen edge — the same thing on the top, bottom and left edges. | `lcars/Rail.qml`; `Theme.railThickness`; `LeftColumn.qml` (left rail) |
+| **rail** | The thin (`panel.railThickness`, default 14 px) segmented coloured strip along a screen edge — the same thing on the top, bottom and left edges. | `lcars/Rail.qml`; `Theme.railThickness`; `LeftColumn.qml` (left rail) |
 | **LCARS panel** (or just **panel**) | The area next to a rail that holds content (buttons, readouts, tasks). Top panel: media controls, session button. Bottom panel: running-application buttons. Left panel: system monitors. | `FrameEdge` content slot; `modules/LeftColumn.qml` |
 | **applet** | A self-contained group of controls inside a panel: media controls, session button, task row, the screen-info label (top panel, primary screen). Content plus `appletMargin` on each side. Not the picker/gallery windows — those are *tool windows*. | `lcars/Applet.qml`; `Theme.appletMargin` |
 | **applet segment** | The rail segment drawn over one applet, exactly as wide as the applet (so it overhangs the content by `appletMargin`). The rail pieces between applets are **filler segments**. | `Rail.spans` / `Rail.pieces` |
@@ -359,7 +359,7 @@ to whole px (except `borderWidth`); floors keep small scales usable
 
 | Token | Base | Used for |
 |---|---|---|
-| `railThickness` | 14 | every rail (top, bottom, left in Rails mode) |
+| `railThickness` | 14 (config `panel.railThickness`, 6…30) | every rail (top, bottom, left in Rails mode) |
 | `rowHeight` | 40 | one row of controls in a panel: buttons, task boxes |
 | `railGap` | 10 | rail → panel content; top frame = 14 + 10 + 40 + 8 = 72 |
 | `columnWidth` | 150 | left column = left rail + left panel (elbow vertical arm) |
@@ -444,7 +444,9 @@ by `shell/services/Config.qml`; every key is optional (defaults below):
                 "zoneIntervalMs": 33,    // how often windows are resized while animating (min 16)
                 "appletPeek": true },    // click a rail applet to slide it out in Rails mode
   "terminal": { "heightRatio": 0.5 },    // Phase 6
-  "panel": { "buttonRadius": 5 }        // panel button corner radius (logical px)
+  "panel": { "buttonRadius": 5,         // panel button corner radius (logical px)
+             "appletMargin": 8,         // rail overhang past each applet (logical px, 0…20)
+             "railThickness": 14 }      // thickness of every rail (logical px, 6…30)
 }
 ```
 

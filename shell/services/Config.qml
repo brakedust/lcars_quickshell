@@ -56,6 +56,10 @@ Singleton {
     readonly property bool animateWindows: cfg.autohide.animateWindows
     readonly property real terminalHeightRatio: cfg.terminal.heightRatio
     readonly property int panelButtonRadius: cfg.panel.buttonRadius          // logical px, scaled by uiScale at use
+    // How far a rail segment overhangs its applet on each side: logical px, 0…20, scaled at use.
+    readonly property int appletMargin: Math.min(20, Math.max(0, cfg.panel.appletMargin))
+    // Thickness of every rail, logical px, 6…30.
+    readonly property int railThickness: Math.min(30, Math.max(6, cfg.panel.railThickness))
     // How an overlay takes over the panels: tuck | roll | cascade | colour (unknown values: tuck).
     readonly property string overlaySwap: ["tuck", "roll", "cascade", "colour"].includes(cfg.panel.overlaySwap) ? cfg.panel.overlaySwap : "tuck"
     // Hide animation: ms per part (at least 1), which part goes first, and the zone update period.
@@ -77,6 +81,8 @@ Singleton {
     function setUiScale(scale: real): void { cfg.uiScale = scale }
     function setPrimaryScreen(name: string): void { cfg.primaryScreen = name }
     function setPanelButtonRadius(radius: int): void { cfg.panel.buttonRadius = radius }
+    function setAppletMargin(margin: int): void { cfg.panel.appletMargin = margin }
+    function setRailThickness(thickness: int): void { cfg.panel.railThickness = thickness }
     function setOverlaySwap(style: string): void { cfg.panel.overlaySwap = style }
     function setWallpaperMode(mode: string): void { cfg.wallpaper.mode = mode }
     function setWallpaperIntervalMin(minutes: int): void { cfg.wallpaper.intervalMin = minutes }
@@ -148,6 +154,8 @@ Singleton {
             }
             property JsonObject panel: JsonObject {
                 property int buttonRadius: 5
+                property int appletMargin: 8
+                property int railThickness: 14
                 property string overlaySwap: "tuck"
             }
         }

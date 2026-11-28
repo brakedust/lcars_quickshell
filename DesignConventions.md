@@ -36,7 +36,7 @@ Use these terms consistently in code, comments, IPC names, and conversation.
 - **Colours** come only from `Theme` (`slate100` to `slate900`, `coral`, `blue`, `blueDim`, `red`, `hairline`, `black`, `white`). Do not add new colours inline.
 - **Type** uses Antonio, uppercase, with medium weight, through `lcars/Label.qml`. The sizes are `Theme.fontMicro`, `fontLabel`, `fontBody`, `fontItem`, `fontValue`, `fontHeadline`, and `fontDisplay`. Choose the nearest token rather than a literal size.
 - **Scaling**: every metric is a base value in `Theme` wrapped in `Theme.px(base, min)`, which scales by `uiScale`. Fonts use `Theme.font(base)`. Never hard-code pixel sizes in a component. The one exception is `borderWidth`, which is not rounded to whole pixels.
-- **Spacing**: `Theme.gap` separates segments, boxes, and panels. `Theme.labelPadding` insets text inside boxes. `Theme.railGap` separates a rail from panel content. `Theme.appletMargin` sets how far a rail segment overhangs its content.
+- **Spacing**: `Theme.gap` separates segments, boxes, and panels. `Theme.labelPadding` insets text inside boxes. `Theme.railGap` separates a rail from panel content. `panel.appletMargin` (Config, 0…20, default 8) sets how far a rail segment overhangs its content.
 - **Corners**: LCARS corners are capped. A pill end uses a radius of half its height (`capRadius`), so segments read as rounded bars.
 - **Motion**: use `Theme.animFast` (150 ms) for hover and colour changes, and `Theme.animNormal` (220 ms) for panels and peeked applets sliding. Use `Theme.easing` (OutCubic) for all of them. Do not add other durations or curves without a reason.
 

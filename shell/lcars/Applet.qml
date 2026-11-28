@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import qs.services
 
 // A panel applet: a self-contained group of controls in an LCARS panel (media
 // controls, session button, task row, system monitors, ...). The rail beside
@@ -31,7 +32,7 @@ Item {
     readonly property bool isApplet: true
     property bool vertical: false
     property bool peekable: true                // clicking its rail segment slides it out in Rails mode
-    property int margin: Theme.appletMargin     // extra length on each side along the rail's axis
+    property int margin: Theme.px(Config.appletMargin, 0)  // extra length on each side along the rail's axis
     property color segmentColor: Theme.slate300 // colour of this applet's rail segment
     // Children written inside `Applet { ... }` go into `holder`, the layout further down.
     default property alias content: holder.data
@@ -75,11 +76,14 @@ Item {
     ]
     opacity: swapAmount
 
-    // Opaque while it overlays the application area.
+    // Opaque while it overlays the application area; half transparent while it is peeked
+    // out in Rails mode (peekAmount is 0 when the applet is in place, so it is opaque there).
     Rectangle {
         anchors.fill: parent
         z: -1
         color: Theme.black
+        radius: Theme.px(Config.panelButtonRadius, 0)
+        opacity: 1 - 0.5 * root.peekAmount
     }
 
     // Holds the content: a GridLayout used as a single row (horizontal) or column

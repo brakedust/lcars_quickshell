@@ -100,6 +100,7 @@ Scope {
     // `onXChanged` is the handler of the signal Qt emits whenever property X changes.
     // Hiding: left column first, then top and bottom together. Revealing: the reverse.
     onTargetLevelChanged: go()
+    readonly property real revealScale: 0.7
     function go(): void {
         peeked = null
         // Revealing with whole-window resizing: restore the zone before the animation starts.
@@ -108,7 +109,10 @@ Scope {
         const revealing = targetLevel < Math.max(leftLevel, edgeLevel)
         // Duration proportional to the distance left, so a reversed transition takes only
         // as long as it needs (at least 1 ms, so a part that has nothing to do ends at once).
-        const step = lvl => Math.max(1, Math.abs(targetLevel - lvl) * Config.retractMs)
+        // Reveals are scaled down: OutCubic has a slow tail, so a reveal at the hide's length
+        // reads as slower. Tune `revealScale` until the two directions feel the same.
+        const scale = revealing ? revealScale : 1
+        const step = lvl => Math.max(1, Math.abs(targetLevel - lvl) * Config.retractMs * scale)
         const leftMs = primary ? step(leftLevel) : 1       // no left column on other screens
         const edgeMs = step(edgeLevel)
         hideSeq.stop()

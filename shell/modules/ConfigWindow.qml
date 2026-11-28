@@ -345,6 +345,28 @@ PanelWindow {
 
             SettingRow {
                 page: 1
+                title: "RAIL THICKNESS"
+                hint: "Thickness of every rail, in logical pixels"
+                Stepper {
+                    value: Config.railThickness
+                    minimum: 6; maximum: 30; step: 1; unit: " PX"
+                    setter: v => Config.setRailThickness(v)
+                }
+            }
+
+            SettingRow {
+                page: 1
+                title: "APPLET MARGIN"
+                hint: "How far a rail segment extends past its applet, in logical pixels"
+                Stepper {
+                    value: Config.appletMargin
+                    minimum: 0; maximum: 20; step: 1; unit: " PX"
+                    setter: v => Config.setAppletMargin(v)
+                }
+            }
+
+            SettingRow {
+                page: 1
                 title: "OVERLAY SWAP"
                 hint: "How the panels trade places when an overlay opens"
                 Choice { label: "TUCK"; active: Config.overlaySwap === "tuck"; onClicked: Config.setOverlaySwap("tuck") }
