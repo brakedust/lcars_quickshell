@@ -7,9 +7,12 @@ import qs.services
 
 // Application launcher overlay ("APPLICATION ACCESS / RETRIEVAL",
 // mockups/ver03/launcher.svg). A full-area overlay on the primary screen that
-// covers the application area inside the frame: a header (OverlayHeader), a
-// left column of category buttons, and a search field above a scrolling list
-// of matching applications. Phase 6a in PLAN.md.
+// covers the application area inside the frame: a search field above a scrolling
+// list of matching applications. Phase 6a in PLAN.md.
+//
+// The chrome is not drawn here. While open, the launcher requests it from Chrome
+// (services/Chrome.qml): the frame's left rail shows the category buttons and the
+// actions, and its top panel shows the title and counter. See tool-window-chrome-plan.md.
 //
 // Where it is used: shell.qml creates one instance with
 // `Launcher { screen: root.primaryScreen }`. Nothing is passed in; it is driven
@@ -80,6 +83,7 @@ PanelWindow {
     property bool mapped: false
     onOpenChanged: {
         if (!open) return
+        Chrome.request("launcher", { rail: [categoriesPart, actionsPart], topPanel: [headerPart] })
         mapped = true
         // Start every session from a clean state.
         query.text = ""
@@ -89,7 +93,18 @@ PanelWindow {
         // before we ask for keyboard focus.
         Qt.callLater(() => query.forceActiveFocus())
     }
-    onProgressChanged: if (progress === 0 && !open) mapped = false
+    onProgressChanged: {
+        if (progress === 0 && !open) {
+            mapped = false
+            Chrome.release("launcher")
+        }
+    }
+
+    // A newer overlay took the chrome (newest wins, decision D3): close.
+    Connections {
+        target: Chrome
+        function onDisplaced(id: string): void { if (id === "launcher") root.close() }
+    }
 
     // Selected category: index into Apps.groups (0 = ALL).
     property int groupIndex: 0
@@ -117,6 +132,99 @@ PanelWindow {
         if (!e) return
         Apps.launch(e)
         close()
+    }
+
+    // Chrome parts (Chrome.request). Components, so the frame can create each one inside
+    // its own panel. They read this window's state directly through `root`, `query`.
+    Component {
+        id: categoriesPart
+        Applet {
+            vertical: true
+            segmentColor: Theme.white
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: Theme.gap
+                Repeater {
+                    model: Apps.groups
+                    delegate: Button {
+                        required property var modelData
+                        required property int index
+                        Layout.fillWidth: true
+                        implicitHeight: Theme.px(36)
+                        labelSize: Theme.fontBody
+                        label: modelData.label
+                        active: index === root.groupIndex
+                        onClicked: { root.groupIndex = index; root.select(0); query.forceActiveFocus() }
+                    }
+                }
+            }
+        }
+    }
+    Component {
+        id: actionsPart
+        Applet {
+            vertical: true
+            segmentColor: Theme.slate700
+            Layout.fillHeight: true
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                spacing: Theme.gap
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    color: Theme.slate900
+                    Layout.minimumHeight: matchLabel.height + Theme.labelPadding * 2
+                    Label {
+                        id: matchLabel
+                        anchors { bottom: parent.bottom; left: parent.left; margins: Theme.labelPadding }
+                        text: (query.text ? "FUZZY MATCH · " : "LISTED · ") + root.results.length
+                        color: Theme.blue
+                        size: Theme.fontLabel
+                    }
+                }
+                Button {
+                    Layout.fillWidth: true
+                    label: "ESC CLOSE"
+                    labelSize: Theme.fontBody
+                    onClicked: root.close()
+                }
+                Button {
+                    Layout.fillWidth: true
+                    label: "ENTER LAUNCH"
+                    labelSize: Theme.fontBody
+                    primary: true
+                    enabled: root.results.length > 0
+                    onClicked: root.launchCurrent()
+                }
+            }
+        }
+    }
+    Component {
+        id: headerPart
+        Applet {
+            Layout.fillWidth: true
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Theme.px(24)
+                Label {
+                    text: "APPLICATION ACCESS / RETRIEVAL"
+                    color: Theme.blue
+                    size: Theme.font(30)
+                }
+                Label {
+                    text: "USER AUTHORIZATION CODE ACCEPTED"
+                    color: Theme.blueDim
+                    size: Theme.fontBody
+                }
+                Item { Layout.fillWidth: true }
+                Box {
+                    implicitWidth: Theme.px(150)
+                    implicitHeight: Theme.px(30)
+                    label: Apps.entries.length + " ENTRIES"
+                }
+            }
+        }
     }
 
     visible: mapped
@@ -149,124 +257,11 @@ PanelWindow {
         opacity: root.progress
         transform: Translate { y: (1 - root.progress) * -Theme.px(24) }
 
-        readonly property int headerHeight: header.height
-
-        OverlayHeader {
-            id: header
-            width: panel.width
-            elbowLabel: "ACCESS"
-            title: "APPLICATION ACCESS / RETRIEVAL"
-            subtitle: "USER AUTHORIZATION CODE ACCEPTED"
-            counter: Apps.entries.length + " ENTRIES"
-        }
-
-        // ---- left column: categories, library panel, actions --------------
-        // Same shape as the frame's left column (left rail strip beside a panel),
-        // drawn by hand here. ColumnLayout/RowLayout stack their children and
-        // distribute space; the `Layout.*` attached properties on a child tune
-        // that (fillWidth/fillHeight = take the leftover space, preferredWidth =
-        // wish width, minimumHeight = never shrink below this).
-        ColumnLayout {
-            id: column
-            y: panel.headerHeight + Theme.gap
-            width: Theme.columnWidth
-            height: panel.height - y
-            spacing: Theme.gap
-
-            // Top block: one button per category, beside a white rail segment.
-            RowLayout {
-                spacing: Theme.gap
-                // Keep this row only as tall as its buttons: the rail strip below
-                // has fillHeight, which would otherwise make the whole row grow
-                // and squeeze out the library panel.
-                Layout.fillHeight: false   // the strip's fillHeight would otherwise stretch this row
-                Rectangle { Layout.preferredWidth: Theme.leftRailWidth; Layout.fillHeight: true; color: Theme.white }
-                ColumnLayout {
-                    spacing: Theme.gap
-                    // A Repeater creates one copy of its `delegate` per model item
-                    // (here one per category in Apps.groups). Inside the delegate,
-                    // `modelData` is that item ({ label, match, count }) and `index`
-                    // its position; both are declared `required` and filled in by
-                    // the Repeater.
-                    Repeater {
-                        model: Apps.groups
-                        delegate: Button {
-                            required property var modelData
-                            required property int index
-                            Layout.fillWidth: true
-                            implicitHeight: Theme.px(36)
-                            labelSize: Theme.fontBody
-                            label: modelData.label
-                            // Lit (toggled-on look) for the selected category.
-                            active: index === root.groupIndex
-                            // Refocus the search field so typing continues.
-                            onClicked: { root.groupIndex = index; root.select(0); query.forceActiveFocus() }
-                        }
-                    }
-                }
-            }
-            // Bottom block: a slate rail segment beside the library panel and the
-            // two action buttons. It takes all the height the categories leave.
-            RowLayout {
-                spacing: Theme.gap
-                Layout.fillHeight: true
-                Rectangle { Layout.preferredWidth: Theme.leftRailWidth; Layout.fillHeight: true; color: Theme.slate700 }
-                ColumnLayout {
-                    spacing: Theme.gap
-                    // Library panel: decorative filler that absorbs the spare height
-                    // and shows the match count. Its minimum height guarantees the
-                    // count label always fits.
-                    Rectangle {
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        color: Theme.slate900
-                        Layout.minimumHeight: matchLabel.height + Theme.labelPadding * 2
-                        // Title only when the categories leave room for it.
-                        // `anchors` pin an item's edges to its parent's (or a sibling's)
-                        // edges; `margins` add the gap. `parent` is the enclosing item.
-                        Label {
-                            visible: parent.height > Theme.px(70)
-                            anchors { top: parent.top; right: parent.right; margins: Theme.labelPadding }
-                            text: "LIBRARY ACCESS"
-                            size: Theme.fontBody
-                        }
-                        // "FUZZY MATCH" once the user has typed something, else "LISTED".
-                        Label {
-                            id: matchLabel
-                            anchors { bottom: parent.bottom; left: parent.left; margins: Theme.labelPadding }
-                            text: (query.text ? "FUZZY MATCH · " : "LISTED · ") + root.results.length
-                            color: Theme.blue
-                            size: Theme.fontLabel
-                        }
-                    }
-                    Button {
-                        Layout.fillWidth: true
-                        label: "ESC CLOSE"
-                        labelSize: Theme.fontBody
-                        onClicked: root.close()
-                    }
-                    Button {
-                        Layout.fillWidth: true
-                        label: "ENTER LAUNCH"
-                        labelSize: Theme.fontBody
-                        primary: true
-                        enabled: root.results.length > 0
-                        onClicked: root.launchCurrent()
-                    }
-                }
-            }
-        }
-
-        // ---- right: search + results inside a hairline frame --------------
-        // `well` is the outlined area to the right of the column. Its top edge is
-        // 24 px above the header's bottom, so it tucks up beside the header's
-        // title area; the +12 px on x leaves a gap after the column.
+        // ---- search + results inside a hairline frame --------------
+        // The well fills the application area. The rail and the title are chrome (see the parts above).
         Rectangle {
             id: well
-            x: Theme.columnWidth + Theme.px(12)
-            y: panel.headerHeight - Theme.px(24)
-            width: panel.width - x
-            height: panel.height - y
+            anchors.fill: parent
             color: "transparent"
             radius: Theme.hairlineRadius
             border.width: Theme.borderWidth
