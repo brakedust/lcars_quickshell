@@ -437,16 +437,16 @@ by `shell/services/Config.qml`; every key is optional (defaults below):
   "screens": { "HDMI-A-1": { "wallpaper": "weic2207a" } },   // per-output pins
   "wallpaper": { "mode": "rotate",      // rotate | fixed | starfield
                  "intervalMin": 30, "fixed": "" },
-  "autohide": { "mode": "rails",        // what AUTOHIDE switches to: rails | hidden
-                "animateWindows": true,  // maximized windows follow the animation
+  "autohide": { "animateWindows": true,  // maximized windows follow the animation
                 "retractMs": 300,        // ms per part of the hide animation
-                "edgesFirst": false,     // hide the top/bottom edges before the left column
                 "zoneIntervalMs": 33,    // how often windows are resized while animating (min 16)
-                "appletPeek": true },    // click a rail applet to slide it out in Rails mode
+                "appletPeek": true,      // click a rail applet to slide it out while hidden
+                "reveal": "click" },     // hidden applet opens on: click | hover
   "terminal": { "heightRatio": 0.5 },    // Phase 6
   "panel": { "buttonRadius": 5,         // panel button corner radius (logical px)
              "appletMargin": 8,         // rail overhang past each applet (logical px, 0…20)
-             "railThickness": 14 },     // thickness of every rail (logical px, 6…30)
+             "railThickness": 14,       // thickness of every rail (logical px, 6…30)
+             "topHandleWidth": 40 },    // width of the top and bottom hide handles (blue blocks at the rail's right end, px, 4…60)
   "launcher": { "style": "classic" },   // Meta+Space launcher: classic | lcars
   "fonts": { "micro": 11, "label": 12, "body": 16, "item": 18,   // font sizes (logical px,
              "value": 22, "headline": 26, "display": 40 }        // 8…72, before uiScale)
@@ -454,7 +454,7 @@ by `shell/services/Config.qml`; every key is optional (defaults below):
 ```
 
 Shell-written state — `$XDG_STATE_HOME/lcars/state.json`:
-`{ "frameMode": "full" }` (full | rails | hidden; survives restarts).
+`{ "leftHidden": false, "topHidden": false, "bottomHidden": false }` (per-panel; survives restarts).
 
 - Deferred: per-screen `uiScale` (needs a per-screen Theme instance; the
   `Theme` singleton is global). Revisit when a second monitor is attached.
@@ -483,9 +483,9 @@ the schema are dropped. Hand edits still work through `watchChanges`.
 
 Built in the first pass:
 
-- ✅ **Hide mode** — `autohide.mode` (rails | hidden).
-- ✅ **Hide animation speed** — `autohide.retractMs` (ms per part, default 300);
-  **hide order** — `autohide.edgesFirst` (default: left column first).
+- ✅ **Hide animation speed** — `autohide.retractMs` (ms per part, default 300).
+  Each panel hides on its own; the left column and the top/bottom edges are
+  independent toggles (see the per-panel hiding note below).
 - ✅ **Window resize while hiding** — `autohide.animateWindows`; **zone update rate**
   — `autohide.zoneIntervalMs` (default 33 ms, min 16).
 - ✅ **Applet peek** — `autohide.appletPeek`.
@@ -598,7 +598,9 @@ credit, source URL, `size` (repo copy) and `originalSize`.
   closed by clicking the same segment, clicking anywhere else, or `Esc`;
   clicking another segment swaps. Segments light up (`slate100`) on hover.
 - **Hidden mode:** no frame surfaces visible; exclusive zones 0.
-- Also scriptable: `qs ipc -c lcars call frame setMode full|rails|hidden`.
+- Per-panel hiding (superseded): each panel hides on its own and keeps its rail.
+  Meta+C left panel, Meta+Shift+T top panel, Meta+Shift+B bottom panel.
+- Also scriptable: `qs ipc -c lcars call frame toggleLeft|toggleTop|toggleBottom`.
 
 ### How windows "zoom to fill"
 
@@ -889,7 +891,7 @@ a real LCARS login (frame, wallpaper, autohide all functional; splash < 1 s).
   `scripts/build-shaders.sh`): static procedural fallback.
 - `wallpapers/prescale.sh` (cover 3840×2160 → `~/.cache/lcars/wallpapers`,
   ~8 s for all 10, run by the installer) and `wallpapers/fetch.sh`.
-- IPC: `frame setMode|mode|toggleAutohide`.
+- IPC: `frame toggleLeft|toggleTop|toggleBottom`.
 
 Notes:
 - `qs ipc` only sees instances on its own Wayland display: for the nested

@@ -23,7 +23,7 @@ import qs.services
 //     each image having id, file, size [w, h], shortTitle and credit;
 //   - Config: `screens.<output>.wallpaper` (pin one image id to this output),
 //     `wallpaper.mode` (rotate | fixed | starfield), `wallpaper.intervalMin`,
-//     `wallpaper.fixed`; and `Config.frameMode` for the credit position.
+//     `wallpaper.fixed`; and `Config.bottomHidden` for the credit position.
 //
 // Choosing the image (`current`), in priority order: a per-screen pin; starfield
 // mode or an empty manifest (no image); fixed mode; otherwise rotation, where
@@ -189,8 +189,7 @@ PanelWindow {
     // Height the frame's bottom edge occupies in the current frame mode (full
     // panel row, rails only, or nothing when hidden). The readout is lifted by
     // this much so it sits in the application area instead of under the frame.
-    readonly property int bottomZone: Config.frameMode === "full" ? Theme.frameEdgeHeight
-                                    : Config.frameMode === "rails" ? Theme.railZone : 0
+    readonly property int bottomZone: Config.bottomHidden ? Theme.railZone : Theme.frameEdgeHeight
     // Drawn above both image layers (z 1-2) while an image is shown. The text
     // follows `current`, so it changes at once while the image itself cross-fades.
     Column {

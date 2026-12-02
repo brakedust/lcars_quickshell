@@ -37,18 +37,23 @@ Item {
     property var segments: standard
     property int thickness: Theme.railThickness
     property bool vertical: false
+    // True when the rail ends at a hide handle instead of the screen edge: the last segment
+    // gets a square right end, so it sits flush against the handle.
+    property bool squareEnd: false
 
     // Applet mode. `panelOrigin` is where the panel's top-left corner is, in
     // this rail's parent's coordinates (the panel may sit inside a clipping item).
     // The default assumes the panel is a sibling of the rail; owners override it when it isn't.
     property Item appletPanel: null
     property point panelOrigin: Qt.point(appletPanel ? appletPanel.x : 0, appletPanel ? appletPanel.y : 0)
-    // Applet segments become clickable (Rails mode: slide the applet out).
+    // Applet segments become clickable (panel hidden: slide the applet out).
     property bool interactive: false
     // 0..1: how much the applet segments are tinted coral (the Colour swap style flashes them).
     property real flash: 0
     // Emitted with the Applet item whose segment was clicked.
     signal appletClicked(var applet)
+    // Pointer entered or left an applet segment (used by hover reveal).
+    signal appletHovered(var applet, bool inside)
     property color fillerColor: Theme.slate700
 
     // Visible applets in the panel. Doesn't depend on their positions, so a
@@ -104,11 +109,12 @@ Item {
         if (out.length === 0) return out
         // Close the rail with a filler, or stretch the last applet segment when there's no
         // room for one.
+        const endCap = squareEnd ? "none" : "right"
         if (extent - prevEnd - g >= Theme.px(14)) {
-            out.push({ start: prevEnd + g, length: extent - prevEnd - g, color: fillerColor, cap: "right" })
+            out.push({ start: prevEnd + g, length: extent - prevEnd - g, color: fillerColor, cap: endCap })
         } else {
             const last = out[out.length - 1]
-            out[out.length - 1] = { start: last.start, length: extent - last.start, color: last.color, cap: "right", applet: last.applet }
+            out[out.length - 1] = { start: last.start, length: extent - last.start, color: last.color, cap: endCap, applet: last.applet }
         }
         return out
     }
@@ -117,7 +123,7 @@ Item {
     implicitHeight: vertical ? 400 : thickness
 
     // Applet mode drawing: one Pill per piece, placed absolutely along the rail's axis.
-    // The MouseArea inside each Pill is only enabled for applet segments in Rails mode;
+    // The MouseArea inside each Pill is only enabled for applet segments on a hidden panel;
     // `modelData.applet !== undefined` is false for filler segments.
     Repeater {
         model: root.pieces
@@ -127,18 +133,21 @@ Item {
             y: root.vertical ? modelData.start : 0
             width: root.vertical ? root.width : modelData.length
             height: root.vertical ? modelData.length : root.height
-            readonly property bool clickable: root.interactive && modelData.applet !== undefined && modelData.applet.peekable && Config.appletPeek
-            readonly property color baseColor: clickable && area.containsMouse ? Theme.slate100 : modelData.color
+            readonly property bool peekTarget: root.interactive && modelData.applet !== undefined && modelData.applet.peekable && Config.appletPeek
+            readonly property bool clickable: peekTarget && !Config.hoverReveal
+            readonly property color baseColor: peekTarget && area.containsMouse ? Theme.slate100 : modelData.color
             color: Qt.tint(baseColor, Qt.rgba(Theme.coral.r, Theme.coral.g, Theme.coral.b, root.flash * 0.8))
-            rightCap: !root.vertical && modelData.cap === "right"
+            rightCap: !root.vertical && modelData.cap === "right" && !root.squareEnd
             Behavior on color { ColorAnimation { duration: Theme.animFast } }
             MouseArea {
                 id: area
                 anchors.fill: parent
-                enabled: parent.clickable
+                enabled: parent.peekTarget
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: root.appletClicked(modelData.applet)
+                onEntered: if (Config.hoverReveal) root.appletHovered(modelData.applet, true)
+                onExited: if (Config.hoverReveal) root.appletHovered(modelData.applet, false)
+                onClicked: if (parent.clickable) root.appletClicked(modelData.applet)
             }
         }
     }
@@ -160,7 +169,7 @@ Item {
                 Layout.fillHeight: true
                 color: modelData.color ?? Theme.slate300
                 leftCap: modelData.cap === "left" || modelData.cap === "both"
-                rightCap: modelData.cap === "right" || modelData.cap === "both"
+                rightCap: (modelData.cap === "right" || modelData.cap === "both") && !root.squareEnd
                 label: modelData.label ?? ""
                 labelSize: Theme.fontMicro
             }

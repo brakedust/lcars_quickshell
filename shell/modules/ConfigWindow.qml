@@ -245,14 +245,6 @@ PanelWindow {
 
             SettingRow {
                 page: 0
-                title: "HIDE MODE"
-                hint: "What AUTOHIDE switches to from the full frame"
-                Choice { label: "RAILS"; active: Config.autohideMode === "rails"; onClicked: Config.setAutohideMode("rails") }
-                Choice { label: "HIDDEN"; active: Config.autohideMode === "hidden"; onClicked: Config.setAutohideMode("hidden") }
-            }
-
-            SettingRow {
-                page: 0
                 title: "HIDE SPEED"
                 hint: "Milliseconds per part of the hide animation"
                 Stepper {
@@ -260,14 +252,6 @@ PanelWindow {
                     minimum: 50; maximum: 1000; step: 50; unit: " MS"
                     setter: v => Config.setRetractMs(v)
                 }
-            }
-
-            SettingRow {
-                page: 0
-                title: "HIDE ORDER"
-                hint: "Which part moves first when hiding"
-                Choice { label: "LEFT FIRST"; active: !Config.edgesFirst; onClicked: Config.setEdgesFirst(false) }
-                Choice { label: "EDGES FIRST"; active: Config.edgesFirst; onClicked: Config.setEdgesFirst(true) }
             }
 
             SettingRow {
@@ -292,7 +276,7 @@ PanelWindow {
             SettingRow {
                 page: 0
                 title: "APPLET PEEK"
-                hint: "Click a rail applet to slide it out in Rails mode"
+                hint: "Click a rail applet to slide it out while its panel is hidden"
                 Choice { label: "ON"; active: Config.appletPeek; onClicked: Config.setAppletPeek(true) }
                 Choice { label: "OFF"; active: !Config.appletPeek; onClicked: Config.setAppletPeek(false) }
             }
@@ -351,6 +335,25 @@ PanelWindow {
                     value: Config.railThickness
                     minimum: 6; maximum: 30; step: 1; unit: " PX"
                     setter: v => Config.setRailThickness(v)
+                }
+            }
+
+            SettingRow {
+                page: 1
+                title: "HIDDEN APPLET REVEAL"
+                hint: "How a hidden applet's rail segment opens it: click, or hover"
+                Choice { label: "CLICK"; active: !Config.hoverReveal; onClicked: Config.setRevealMode("click") }
+                Choice { label: "HOVER"; active: Config.hoverReveal; onClicked: Config.setRevealMode("hover") }
+            }
+
+            SettingRow {
+                page: 1
+                title: "TOP HANDLE WIDTH"
+                hint: "Width of the top and bottom hide handles, in logical pixels"
+                Stepper {
+                    value: Config.topHandleWidth
+                    minimum: 4; maximum: 60; step: 1; unit: " PX"
+                    setter: v => Config.setTopHandleWidth(v)
                 }
             }
 

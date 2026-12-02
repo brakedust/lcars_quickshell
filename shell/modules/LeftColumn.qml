@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import qs.lcars
 import qs.services
 
@@ -8,9 +9,9 @@ import qs.services
 // AUTOHIDE button, keypad area). Used by Frame.qml, positioned between the top and bottom
 // frame edges; it is Theme.columnZone wide in total (the elbows' vertical arm plus a gap).
 //
-// Inputs: `collapse` (0 full … 1 Rails mode) and `peeked` (the applet slid out in Rails mode,
+// Inputs: `collapse` (0 shown … 1 hidden behind its rail) and `peeked` (the applet slid out while
 // or null), both driven by Frame. Output: signal `appletClicked(applet)`, emitted when a rail
-// segment is clicked in Rails mode (Frame turns it into a peek).
+// segment is clicked while hidden (Frame turns it into a peek).
 //
 // It never changes size: `collapse` slides the panel left behind the rail (the rail stays put)
 // and morphs the AUTOHIDE button into its blue rail segment. Each Applet in the panel slides
@@ -26,10 +27,18 @@ Item {
     // an event this item can emit, which the parent handles with `onAppletClicked: …`.
     property real collapse: 0
     property var peeked: null
+    // The screen this column is on; the open-applications list filters windows by it.
+    property ShellScreen screen
 
     signal appletClicked(var applet)
+    // Forwarded from the rail: the pointer entered or left an applet segment.
+    signal appletHovered(var applet, bool inside)
 
-    // Linear blend from `a` (full) to `b` (Rails mode).
+    // True while the pointer is anywhere over this column (used by the hover-reveal close timer).
+    readonly property alias pointerOver: columnHover.hovered
+    HoverHandler { id: columnHover }
+
+    // Linear blend from `a` (shown) to `b` (hidden).
     function mix(a: real, b: real): real { return a + (b - a) * collapse }
 
     // The monitors poll only while they can be seen. SystemStats counts its users and samples
@@ -56,7 +65,7 @@ Item {
         height: root.height
         clip: true
 
-        // Slides away with the panel, so Rails mode shows the application behind it.
+        // Slides away with the panel, so the application behind it shows once it is hidden.
         Rectangle {
             width: parent.width
             height: parent.height
@@ -81,7 +90,7 @@ Item {
             visible: Chrome.swap < 1 && !Chrome.handover
             y: Theme.gap
             width: Theme.columnWidth - Theme.leftRailWidth
-            height: parent.height - 2 * Theme.gap
+            height: parent.height - Theme.gap
             spacing: Theme.gap
             opacity: Config.overlaySwap === "colour" ? 1 - Chrome.swap : 1
             transform: Translate {
@@ -133,6 +142,17 @@ Item {
                 margin: 0
                 segmentColor: "transparent"
                 Item { Layout.fillWidth: true; implicitHeight: Theme.keypadCellHeight }
+            }
+
+            // Open applications on this screen, as a vertical list of names (TaskRow in vertical
+            // mode). Hidden, and without a rail segment, when no windows are open.
+            Applet {
+                id: taskApplet
+                vertical: true
+                visible: tasks.count > 0
+                segmentColor: Theme.blue
+                Layout.leftMargin: Theme.gap
+                TaskRow { id: tasks; vertical: true; screen: root.screen }
             }
 
             // Placeholder for the desktop keypad (Phase 7): decorative LCARS number boxes.
@@ -219,17 +239,17 @@ Item {
         // The panel sits inside the clip item, so the rail needs the panel's origin in this
         // item's coordinates to line its segments up with the applets.
         panelOrigin: Qt.point(panelClip.x + root.activePanel.x, panelClip.y + root.activePanel.y)
-        // Segments only react to clicks once fully in Rails mode (0.99 = "close enough").
+        // Segments only react to clicks once fully hidden (0.99 = "close enough").
         interactive: root.collapse > 0.99
         flash: Config.overlaySwap === "colour" ? Math.sin(Math.PI * Chrome.swap) : 0
         onAppletClicked: applet => root.appletClicked(applet)
-        x: 0
+        onAppletHovered: (applet, inside) => root.appletHovered(applet, inside)
         y: panelClip.y + panel.y
         width: Theme.leftRailWidth
         height: panel.height
     }
 
-    // Full: a button spanning rail and panel. Rails: the blue rail segment (the same
+    // Shown: a button spanning rail and panel. Hidden: the blue rail segment (the same
     // button, narrowed to the rail's width, its caption faded out in the first half of the
     // transition). Placed at its placeholder's (autohideSlot) position, in root coordinates.
     Button {
@@ -246,6 +266,6 @@ Item {
         primaryColor: Theme.blue
         activeColor: Theme.blue
         cornerRadius: Theme.px(Config.panelButtonRadius, 0)
-        onClicked: Config.toggleAutohide()
+        onClicked: Config.toggleLeft()
     }
 }

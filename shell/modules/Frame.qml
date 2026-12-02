@@ -9,8 +9,8 @@ import qs.services
 // Primary screen: top frame edge + left column + bottom frame edge, joined by elbows.
 // Other screens: top + bottom frame edges with pill caps (no elbows, no left column).
 // shell.qml creates one Frame per screen with a `Variants` and sets `primary`; Variants
-// supplies `modelData` (the screen). Mode changes come from Config.frameMode (the AUTOHIDE
-// button, or `qs ipc -c lcars call frame setMode full|rails|hidden`).
+// supplies `modelData` (the screen). Each panel hides on its own (Config.leftHidden / topHidden /
+// bottomHidden, toggled by the AUTOHIDE button, the handles, or `qs ipc -c lcars call frame toggleLeft|toggleTop|toggleBottom`).
 //
 // How it is built (this is the intricate part):
 //
@@ -18,7 +18,7 @@ import qs.services
 //   windows below. It has no size or position of its own.
 // * One transparent full-screen layer-shell window (`win`, a Quickshell `PanelWindow`)
 //   draws all the frame edges and the left column. Because it never resizes, the rails
-//   never move when the mode changes; only elbows morph and panels slide inside it.
+//   never move when a panel hides; only the panels slide and the elbows shrink inside it.
 // * The screen space the frame reserves is NOT held by that window (it uses
 //   `ExclusionMode.Ignore`). Instead KWin is told through 1 px transparent, input-less
 //   "zone-reserver" windows whose `exclusiveZone` is the number of pixels to keep free along
@@ -29,25 +29,15 @@ import qs.services
 //   places where the frame is currently drawn; everywhere else clicks fall through to the
 //   applications. While an applet is peeked the mask is dropped (whole window clickable).
 //
-// Mode transition (Config.frameMode full | rails | hidden = level 0 | 1 | 2). It has two
-// parts so windows change size along one axis at a time: the left column (`leftLevel`)
-// and the top/bottom edges together (`edgeLevel`) animate one after the other, hiding as
-// left → edges, revealing as edges → left (`go`). For each part, collapse = min(level, 1)
-// (0 full … 1 Rails mode) morphs the elbows and slides the panels behind their rails, and
-// away = level - 1 (0 Rails … 1 hidden) slides the rails off the screen edge. Levels are
-// continuous, so a transition can be interrupted and reversed at any moment.
+// Panel hiding. Each panel (left column, top edge, bottom edge) has its own level, 0 shown …
+// 1 hidden, animated on its own (`slide`). A hidden panel slides behind its rail, and the rail
+// stays in place. The elbows follow the left panel: they shrink to rails while it is hidden.
+// Zones and hit areas follow the levels (see `zone`).
 //
-// Window zones: by default they follow the animation (sampled at ~30 Hz, see `zone`), so
-// maximized windows resize smoothly with the frame. With autohide.animateWindows = false
-// they change once instead (after the animation when hiding, before it when revealing).
-//
-// Peek: in Rails mode, clicking an applet segment on a rail (FrameEdge / LeftColumn emit
-// `appletClicked`) calls `togglePeek`, which stores the applet in `peeked`. That applet
-// slides out over the application area (no window resize) while all others stay hidden.
-// Esc or a click anywhere else closes it; any mode change clears it (`go`).
-//
-// Layout of the QML below: transition state → animation (`go`) → zone reservers → window
-// (input mask, then the two FrameEdges and the LeftColumn).
+// Peek: while a panel is hidden, clicking an applet segment on its rail (FrameEdge /
+// LeftColumn emit `appletClicked`) calls `togglePeek`, which stores the applet in `peeked`.
+// That applet slides out over the application area (no window resize) while the others stay
+// hidden. Esc or a click elsewhere closes it; any panel change clears it (`slide`).
 Scope {
     id: frame
 
@@ -57,122 +47,114 @@ Scope {
     // whoever creates the object must supply it (Variants sets modelData to the screen).
     // `id: frame` (above) names this object so nested objects and functions can refer to it.
     required property ShellScreen modelData
+    // Shows the bottom frame edge rail and its ACCESS elbow. Its open-applications panel is
+    // not shown; that list lives in the left column.
+    readonly property bool bottomEdgeShown: true
     // True on the primary screen only (the one with the left column and elbows).
     property bool primary: false
     // Text of the screen-info applet in the top panel.
     readonly property string screenInfo: modelData.width + " × " + modelData.height
                                          + (primary ? " · PRIMARY" : " · SECONDARY")
 
-    // The requested mode as a number: full 0, rails 1, hidden 2. An active overlay on the
-    // primary screen forces the chrome to its minimum level (decision D1), without touching
-    // Config.frameMode, so the desktop mode comes back when the overlay closes.
-    readonly property int targetLevel: (Chrome.active && primary) ? Chrome.minLevel
-        : Config.frameMode === "hidden" ? 2 : Config.frameMode === "rails" ? 1 : 0
-    // What is currently drawn (fractions = mid-transition). Left column and top/bottom edges
-    // have separate levels so they can animate one after the other, so windows change size
-    // along one axis at a time (see `go`). `zoneLevel` only ever holds whole levels: it is
-    // what the zones use when autohide.animateWindows is off.
-    property real leftLevel: targetLevel
-    property real edgeLevel: targetLevel
-    property int zoneLevel: targetLevel
-    // Visual drives derived from a level (see the file header). `left*` is the left column's,
-    // the others belong to the top and bottom edges.
-    readonly property real leftCollapse: Math.min(leftLevel, 1)
-    readonly property real leftAway: Math.max(leftLevel - 1, 0)
-    readonly property real collapse: Math.min(edgeLevel, 1)
-    readonly property real away: Math.max(edgeLevel - 1, 0)
+    // Hidden state of each panel as requested. An active overlay on the primary screen shows
+    // the primary's panels (decision D1) without touching the saved choice in Config, so the
+    // desktop layout comes back when the overlay closes.
+    readonly property bool overlayUp: Chrome.active && primary
+    readonly property bool leftHidden: primary && Config.leftHidden && !overlayUp
+    readonly property bool topHidden: Config.topHidden && !overlayUp
+    readonly property bool bottomHidden: Config.bottomHidden && !overlayUp
+    // What is currently drawn, 0 = shown … 1 = hidden behind the rail (fractions mid-animation).
+    // Each panel is animated on its own (see `slide`).
+    property real leftLevel: 0
+    property real topLevel: 0
+    property real bottomLevel: 0
+    // The space each panel reserves, 0 (shown) … 1 (hidden); see `sync`.
+    property real leftSampled: 0
+    property real topSampled: 0
+    property real bottomSampled: 0
 
-    // The applet slid out in Rails mode (one at a time); null = none. `var` = untyped. Each
+    // The applet slid out while its panel is hidden (one at a time); null = none. `var` = untyped. Each
     // Applet compares itself to this to decide whether to slide out.
     property var peeked: null
     // A JS function inside a QML object; clicking the peeked applet's segment again closes it.
     function togglePeek(applet: var): void { peeked = peeked === applet ? null : applet }
 
-    // `Component.onCompleted` runs once the object is fully created. Assigning a property
-    // to itself replaces its binding (`leftLevel: targetLevel`) with a plain value, so from
-    // now on only the animations in `go` change the levels; otherwise they would jump to
-    // targetLevel the moment the mode changes.
+    // Levels start at their requested state; from then on only the `slide` animations change
+    // them, so a hidden panel never jumps when the window is first built.
     Component.onCompleted: {
-        leftLevel = leftLevel; edgeLevel = edgeLevel; zoneLevel = zoneLevel
-        leftSampled = leftLevel; edgeSampled = edgeLevel
+        leftLevel = leftHidden ? 1 : 0
+        topLevel = topHidden ? 1 : 0
+        bottomLevel = bottomHidden ? 1 : 0
+        sync()
     }
 
-    // `onXChanged` is the handler of the signal Qt emits whenever property X changes.
-    // Hiding: left column first, then top and bottom together. Revealing: the reverse.
-    onTargetLevelChanged: go()
-    readonly property real revealScale: 0.7
-    function go(): void {
-        peeked = null
-        // Revealing with whole-window resizing: restore the zone before the animation starts.
-        // (When hiding, the zone only changes at the end, in Phases.onFinished.)
-        if (targetLevel < zoneLevel) zoneLevel = targetLevel
-        const revealing = targetLevel < Math.max(leftLevel, edgeLevel)
-        // Duration proportional to the distance left, so a reversed transition takes only
-        // as long as it needs (at least 1 ms, so a part that has nothing to do ends at once).
-        // Reveals are scaled down: OutCubic has a slow tail, so a reveal at the hide's length
-        // reads as slower. Tune `revealScale` until the two directions feel the same.
-        const scale = revealing ? revealScale : 1
-        const step = lvl => Math.max(1, Math.abs(targetLevel - lvl) * Config.retractMs * scale)
-        const leftMs = primary ? step(leftLevel) : 1       // no left column on other screens
-        const edgeMs = step(edgeLevel)
-        hideSeq.stop()
-        revealSeq.stop()
-        // Point the chosen sequence's two steps at the target and start it. Hiding runs the
-        // left column first (unless autohide.edgesFirst); revealing runs the reverse.
-        const seq = revealing ? revealSeq : hideSeq
-        const leftFirst = revealing ? Config.edgesFirst : !Config.edgesFirst
-        seq.firstProperty = leftFirst ? "leftLevel" : "edgeLevel"
-        seq.secondProperty = leftFirst ? "edgeLevel" : "leftLevel"
-        for (const m of [seq.first, seq.second]) {
-            m.to = targetLevel
-            m.duration = m.property === "leftLevel" ? leftMs : edgeMs
-        }
-        seq.start()
+    // Hover reveal (autohide.reveal = "hover"): an applet slides out while the pointer is on its
+    // segment, and closes once the pointer has left both the segment and the edge. The delay
+    // lets the pointer cross from the rail into the panel without the applet closing.
+    function hoverPeek(applet: var, inside: bool): void {
+        if (inside) { closeTimer.stop(); peeked = applet }
+        else closeTimer.restart()
     }
-    // An inline `component` defines a reusable type local to this file. Move animates one
-    // numeric property of the frame (`property` and `to` are filled in by `go`); OutCubic =
-    // fast start, soft landing.
-    component Move: NumberAnimation {
+    Timer {
+        id: closeTimer
+        interval: 350
+        onTriggered: if (!topEdge.pointerOver && !bottomEdge.pointerOver && !leftColumn.pointerOver) frame.peeked = null
+    }
+
+    // `onXChanged` is the handler of the signal Qt emits whenever property X changes. Each
+    // panel slides on its own as soon as its hidden flag changes.
+    onLeftHiddenChanged: slide(leftAnim, leftHidden, leftLevel)
+    onTopHiddenChanged: slide(topAnim, topHidden, topLevel)
+    onBottomHiddenChanged: slide(bottomAnim, bottomHidden, bottomLevel)
+    readonly property real revealScale: 0.7
+    // Starts a panel sliding to its target (0 shown, 1 hidden). Duration is proportional to the
+    // distance left, so a reversed slide takes only as long as it needs (at least 1 ms). Reveals
+    // are scaled down: OutCubic has a slow tail, so a reveal at the hide's length reads as slower.
+    // Tune `revealScale` until the two directions feel the same.
+    function slide(anim: NumberAnimation, hidden: bool, level: real): void {
+        peeked = null
+        anim.stop()
+        anim.to = hidden ? 1 : 0
+        anim.duration = Math.max(1, Math.abs(anim.to - level) * Config.retractMs * (hidden ? 1 : revealScale))
+        anim.start()
+        sync()
+    }
+    // A NumberAnimation on one panel's level. `target` and `property` are set by the instance
+    // below; `to` and `duration` are set by `slide`.
+    component PanelSlide: NumberAnimation {
         target: frame
         easing.type: Theme.easing
+        onStopped: frame.sync()
     }
-    // A SequentialAnimation runs its children one after another. The aliases expose the two
-    // Moves so `go` can configure them; `property alias` is another name for an existing object.
-    component Phases: SequentialAnimation {
-        property alias first: one
-        property alias second: two
-        property string firstProperty
-        property string secondProperty
-        Move { id: one; property: firstProperty }
-        Move { id: two; property: secondProperty }
-        // The zones are final once both parts are done: settle them and the sampled values.
-        onFinished: { frame.zoneLevel = frame.targetLevel; frame.sync() }
-    }
-    Phases { id: hideSeq; firstProperty: "leftLevel"; secondProperty: "edgeLevel" }
-    Phases { id: revealSeq; firstProperty: "edgeLevel"; secondProperty: "leftLevel" }
+    PanelSlide { id: leftAnim; property: "leftLevel" }
+    PanelSlide { id: topAnim; property: "topLevel" }
+    PanelSlide { id: bottomAnim; property: "bottomLevel" }
 
-    // The space reserved for the frame: follows the animation (maximized windows
-    // resize with it) or switches once, see Config.animateWindows. Sampled at
-    // ~30 Hz while animating: clients answer each resize a frame or two late, and
-    // half as many (bigger) steps look smoother than one per frame.
-    property real leftSampled: 0
-    property real edgeSampled: 0
-    function sync(): void { leftSampled = leftLevel; edgeSampled = edgeLevel }
-    // Sampled every Config.zoneIntervalMs (default 33 ms ≈ 30 Hz); only ticks while one of
-    // the animations runs.
+    // The space reserved for the frame: follows the animation (maximized windows resize with
+    // it) or switches once, see Config.animateWindows. Sampled at ~30 Hz while animating:
+    // clients answer each resize a frame or two late, and half as many (bigger) steps look
+    // smoother than one per frame.
+    function sampledFor(level: real, hidden: bool): real {
+        // Without animateWindows: a reveal restores the full zone at once, a hide shrinks it
+        // only when the slide has finished.
+        return Config.animateWindows ? level : (hidden && level > 0.999 ? 1 : 0)
+    }
+    function sync(): void {
+        leftSampled = sampledFor(leftLevel, leftHidden)
+        topSampled = sampledFor(topLevel, topHidden)
+        bottomSampled = sampledFor(bottomLevel, bottomHidden)
+    }
+    // Sampled every Config.zoneIntervalMs (default 33 ms ≈ 30 Hz); only ticks while a panel slides.
     Timer {
         interval: Config.zoneIntervalMs
         repeat: true
-        running: hideSeq.running || revealSeq.running
+        running: leftAnim.running || topAnim.running || bottomAnim.running
         onTriggered: frame.sync()
     }
-    // Pixels to reserve along one edge. `full` is the size in Full mode, `sampled` the level
-    // (0..2). Level 0 → 1 shrinks linearly from `full` to the rail's zone (railZone: rail +
-    // gap); level 1 → 2 shrinks that to 0 (hidden). Without animateWindows the whole-number
-    // `zoneLevel` is used, so the zone jumps instead of gliding.
+    // Pixels to reserve along one edge: `full` when the panel is shown, the rail's zone
+    // (railZone: rail + gap) when hidden, linear in between.
     function zone(full: int, sampled: real): int {
-        const p = Config.animateWindows ? sampled : zoneLevel
-        return Math.round(p <= 1 ? full + (Theme.railZone - full) * p : Theme.railZone * (2 - p))
+        return Math.round(full + (Theme.railZone - full) * sampled)
     }
 
     // Reserves one screen edge and draws nothing: a 1 px transparent, click-through
@@ -202,8 +184,8 @@ Scope {
         WlrLayershell.namespace: "lcars-zone-" + side
     }
 
-    ZoneReserver { side: "top"; reserved: frame.zone(Theme.frameEdgeHeight, frame.edgeSampled) }
-    ZoneReserver { side: "bottom"; reserved: frame.zone(Theme.frameEdgeHeight, frame.edgeSampled) }
+    ZoneReserver { side: "top"; reserved: frame.zone(Theme.frameEdgeHeight, frame.topSampled) }
+    ZoneReserver { side: "bottom"; visible: frame.bottomEdgeShown; reserved: frame.zone(Theme.frameEdgeHeight, frame.bottomSampled) }
     // A `LazyLoader` creates its child only while `active` is true (and destroys it when it
     // turns false): the left zone is needed on the primary screen only.
     LazyLoader {
@@ -221,8 +203,6 @@ Scope {
         // pushed around by other surfaces' zones, so it really covers the whole screen.
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
-        // Unmapped (not drawn at all) once both parts are fully hidden (level 2).
-        visible: Math.min(frame.leftLevel, frame.edgeLevel) < 1.999
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.namespace: "lcars-frame"
         // Keyboard focus is only requested while an applet is peeked, so that Esc reaches the
@@ -236,18 +216,29 @@ Scope {
 
         // The hit rectangles follow what is drawn. They are invisible `Item`s used only for
         // their geometry (`Region { item: … }` below turns an item's rectangle into a region).
-        // The edges shrink to their rails in Rails mode, hence the interpolation by `collapse`;
-        // they also ride along with the edge's slide off screen (topEdge.y, leftColumn.x).
-        readonly property real edgeHit: Theme.frameEdgeHeight + (Theme.railZone - Theme.frameEdgeHeight) * frame.collapse
-        Item { id: topHit; y: topEdge.y; width: win.width; height: win.edgeHit }
-        Item { id: bottomHit; y: bottomEdge.y + Theme.frameEdgeHeight - win.edgeHit; width: win.width; height: win.edgeHit }
+        // A hidden panel leaves only its rail, so each rectangle shrinks from the panel's full
+        // size to the rail zone as its level goes 0 → 1; the panels slide inside the window, so
+        // the edges and column themselves do not move (only leftColumn.x and the rail do).
+        Item {
+            id: topHit
+            y: topEdge.y
+            width: win.width
+            height: Theme.frameEdgeHeight + (Theme.railZone - Theme.frameEdgeHeight) * frame.topLevel
+        }
+        Item {
+            id: bottomHit
+            visible: frame.bottomEdgeShown
+            width: win.width
+            height: frame.bottomEdgeShown ? Theme.frameEdgeHeight + (Theme.railZone - Theme.frameEdgeHeight) * frame.bottomLevel : 0
+            y: bottomEdge.y + Theme.frameEdgeHeight - height
+        }
         Item {
             id: leftHit
             visible: frame.primary
             x: leftColumn.x
             y: topHit.y + topHit.height
-            width: frame.primary ? Theme.columnZone + (Theme.railZone - Theme.columnZone) * frame.leftCollapse : 0
-            height: bottomHit.y - y
+            width: frame.primary ? Theme.columnZone + (Theme.railZone - Theme.columnZone) * frame.leftLevel : 0
+            height: (frame.bottomEdgeShown ? bottomHit.y : win.height) - y
         }
         // Children of a Region are combined (union) into one input region.
         Region {
@@ -281,11 +272,11 @@ Scope {
                 edge: "top"
                 width: parent.width
                 height: Theme.frameEdgeHeight
-                // `away` pushes the whole edge up by the rail's zone (20 px) as the hidden mode
-                // is reached, taking the rail off the screen.
-                y: -frame.away * Theme.railZone
+                handleWidth: Config.topHandleWidth
+                y: 0
                 elbow: frame.primary
-                collapse: frame.collapse
+                collapse: frame.topLevel
+                elbowCollapse: frame.leftLevel
                 peeked: frame.peeked
                 swap: frame.primary ? Chrome.swap : 0
                 handover: frame.primary && Chrome.handover
@@ -293,6 +284,7 @@ Scope {
                 overlayContent: frame.primary ? Chrome.topPanel : []
                 // `applet => …` is an arrow function taking the signal's parameter.
                 onAppletClicked: applet => frame.togglePeek(applet)
+                onAppletHovered: (applet, inside) => frame.hoverPeek(applet, inside)
                 // A `Component` is a template that is not instantiated here; the elbow loads it
                 // (via a Loader) into its label column. Clock and stardate sit on the elbow.
                 elbowExtra: Component {
@@ -371,22 +363,25 @@ Scope {
                 }
             }
 
-            // Bottom frame edge: mirror image of the top one; carries the ACCESS elbow and the
-            // task buttons.
+            // Bottom frame edge: mirror image of the top one; carries the ACCESS elbow.
             FrameEdge {
                 id: bottomEdge
+                visible: frame.bottomEdgeShown
                 edge: "bottom"
                 width: parent.width
+                handleWidth: Config.topHandleWidth
                 height: Theme.frameEdgeHeight
-                y: parent.height - height + frame.away * Theme.railZone
+                y: parent.height - height
                 elbow: frame.primary
-                collapse: frame.collapse
+                collapse: frame.bottomLevel
+                elbowCollapse: frame.leftLevel
                 peeked: frame.peeked
                 swap: frame.primary ? Chrome.swap : 0
                 handover: frame.primary && Chrome.handover
                 swapStyle: Config.overlaySwap
-                overlayContent: frame.primary ? Chrome.bottomPanel : []
+                overlayContent: []
                 onAppletClicked: applet => frame.togglePeek(applet)
+                onAppletHovered: (applet, inside) => frame.hoverPeek(applet, inside)
                 elbowLabel: "ACCESS"
                 // The ACCESS elbow is a button: opens/closes the launcher overlay, and its colour
                 // shows the state (pressed > hovered > launcher open > idle).
@@ -406,18 +401,52 @@ Scope {
                 }
             }
 
-            // Left column (primary screen only), between the two edges. `leftAway` slides it
-            // off the left screen edge when hidden; width/height never change.
+            // Top hide handle: the top rail's right end, a blue block that is not a rail segment.
+            // Clicking it hides or shows the top panel.
+            Pill {
+                x: topEdge.x + topEdge.width - width
+                y: topEdge.y
+                width: Config.topHandleWidth
+                height: Theme.railThickness
+                rightCap: true
+                color: Theme.blue
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: Config.toggleTop()
+                }
+            }
+
+            // Bottom hide handle: the mirror image at the bottom rail's right end.
+            Pill {
+                visible: frame.bottomEdgeShown
+                x: bottomEdge.x + bottomEdge.width - width
+                y: bottomEdge.y + bottomEdge.height - height
+                width: Config.topHandleWidth
+                height: Theme.railThickness
+                rightCap: true
+                color: Theme.blue
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: Config.toggleBottom()
+                }
+            }
+
+            // Left column (primary screen only), between the two edges. It slides behind its rail
+            // when hidden (collapse); its position and width never change.
             LeftColumn {
                 id: leftColumn
                 visible: frame.primary
-                x: -frame.leftAway * Theme.railZone
+                screen: frame.modelData
+                x: 0
                 y: Theme.frameEdgeHeight
                 width: Theme.columnZone
-                height: parent.height - 2 * Theme.frameEdgeHeight
-                collapse: frame.leftCollapse
+                height: parent.height - Theme.frameEdgeHeight - (frame.bottomEdgeShown ? Theme.frameEdgeHeight : 0)
+                collapse: frame.leftLevel
                 peeked: frame.peeked
                 onAppletClicked: applet => frame.togglePeek(applet)
+                onAppletHovered: (applet, inside) => frame.hoverPeek(applet, inside)
             }
         }
     }

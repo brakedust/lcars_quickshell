@@ -43,9 +43,6 @@ Singleton {
         }
     }
 
-    // The level the primary frame shows while an overlay is active: 0 = full (decision D1).
-    readonly property int minLevel: 0
-
     // Emitted with the id of an overlay that has just lost the chrome to a newer one.
     signal displaced(string id)
 

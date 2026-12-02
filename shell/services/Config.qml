@@ -14,8 +14,8 @@ import QtQuick
 //           invalid JSON simply keeps the last good values. A change made through a
 //           setter rewrites the whole file (keys not in the schema are dropped).
 //   state:  $XDG_STATE_HOME/lcars/state.json    — written by the SHELL, so it survives
-//           restarts. Holds choices made in the UI: `frameMode` (full | rails | hidden,
-//           the AUTOHIDE button) and `monitors` (the left-column monitor picker).
+//           restarts. Holds choices made in the UI: `leftHidden`, `topHidden` and
+//           `bottomHidden` (one per panel) and `monitors` (the left-column monitor picker).
 //           It is loaded synchronously at startup (no flash of the wrong mode) and
 //           rewritten automatically whenever one of its properties is assigned.
 //
@@ -24,7 +24,7 @@ import QtQuick
 // the file name, e.g. `Config.uiScale`. Consumers read the `readonly` properties
 // (declarative bindings: an expression that reads them is re-evaluated whenever a
 // value changes, so the UI follows edits of config.json automatically) and change
-// state only through the setters: setFrameMode(), setMonitorIds(), toggleAutohide().
+// state only through the setters: setMonitorIds(), toggleLeft(), toggleTop(), toggleBottom().
 // screenValue() looks up a per-output override with a global fallback.
 // The directories are created by install-lcars_shell.sh.
 Singleton {
@@ -50,8 +50,6 @@ Singleton {
     // At least 1 minute, so a 0 or negative value can't make the wallpaper spin.
     readonly property int wallpaperIntervalMin: Math.max(1, cfg.wallpaper.intervalMin)
     readonly property string wallpaperFixed: cfg.wallpaper.fixed
-    // What the AUTOHIDE button switches to from full; anything but "hidden" means "rails".
-    readonly property string autohideMode: cfg.autohide.mode === "hidden" ? "hidden" : "rails"
     // Maximized windows follow the frame animation (true) or resize once at the end/start (false).
     readonly property bool animateWindows: cfg.autohide.animateWindows
     readonly property real terminalHeightRatio: cfg.terminal.heightRatio
@@ -73,13 +71,16 @@ Singleton {
     readonly property int fontHeadline: clampFont(cfg.fonts.headline)
     readonly property int fontDisplay: clampFont(cfg.fonts.display)
     function clampFont(px: int): int { return Math.min(72, Math.max(8, px)) }
-    // Hide animation: ms per part (at least 1), which part goes first, and the zone update period.
+    // Hide animation: ms per panel (at least 1) and the zone update period.
     readonly property int retractMs: Math.max(1, cfg.autohide.retractMs)
-    readonly property bool edgesFirst: cfg.autohide.edgesFirst
     readonly property int zoneIntervalMs: Math.max(16, cfg.autohide.zoneIntervalMs)
-    // Click a rail applet to slide it out in Rails mode.
+    // Click a rail applet to slide it out while its panel is hidden.
     readonly property bool appletPeek: cfg.autohide.appletPeek
-
+    // The top panel's hide handle is a blue block at the right end of the top rail,
+    // `topHandleWidth` logical px wide (4…60). The bottom panel's hide handle mirrors it.
+    readonly property int topHandleWidth: Math.min(60, Math.max(4, cfg.panel.topHandleWidth))
+    // Hidden applets open on a click (default) or when the pointer rests on their segment.
+    readonly property bool hoverReveal: cfg.autohide.reveal === "hover"
     // Per-screen setting with a global fallback: screenValue("DP-3", "wallpaper", "")
     // returns config.screens["DP-3"].wallpaper, or "" if that output/key isn't set.
     // (Functions take typed parameters and a return type; `var` means "any value".)
@@ -106,32 +107,29 @@ Singleton {
     function setWallpaperMode(mode: string): void { cfg.wallpaper.mode = mode }
     function setWallpaperIntervalMin(minutes: int): void { cfg.wallpaper.intervalMin = minutes }
     function setWallpaperFixed(id: string): void { cfg.wallpaper.fixed = id }
-    function setAutohideMode(mode: string): void { cfg.autohide.mode = mode === "hidden" ? "hidden" : "rails" }
     function setAnimateWindows(on: bool): void { cfg.autohide.animateWindows = on }
     function setRetractMs(ms: int): void { cfg.autohide.retractMs = ms }
-    function setEdgesFirst(on: bool): void { cfg.autohide.edgesFirst = on }
     function setZoneIntervalMs(ms: int): void { cfg.autohide.zoneIntervalMs = ms }
     function setAppletPeek(on: bool): void { cfg.autohide.appletPeek = on }
+    function setRevealMode(mode: string): void { cfg.autohide.reveal = mode === "hover" ? "hover" : "click" }
+    function setTopHandleWidth(px: int): void { cfg.panel.topHandleWidth = px }
 
     // ---- state ------------------------------------------------------------
-    // Frame mode: full = rails + panels, rails = only the rails (Rails mode), hidden = nothing.
-    // Read it; to change it call setFrameMode(). Assigning to `st` below is what
-    // triggers the write of state.json (see stateFile). An unknown value in a
-    // hand-edited file falls back to "full".
-    readonly property string frameMode: ["full", "rails", "hidden"].includes(st.frameMode) ? st.frameMode : "full"
-    function setFrameMode(mode: string): void {
-        if (["full", "rails", "hidden"].includes(mode)) st.frameMode = mode
-    }
+    // Each panel (left column, top edge, bottom edge) hides on its own; its rail always stays.
+    // Read the flags; toggle them with the toggle functions. Assigning to `st` below is what
+    // triggers the write of state.json (see stateFile).
+    readonly property bool leftHidden: st.leftHidden
+    readonly property bool topHidden: st.topHidden
+    readonly property bool bottomHidden: st.bottomHidden
+    function toggleLeft(): void { st.leftHidden = !st.leftHidden }
+    function toggleTop(): void { st.topHidden = !st.topHidden }
+    function toggleBottom(): void { st.bottomHidden = !st.bottomHidden }
     // Ids of the monitors chosen for the left column (the registry is services/Monitors.qml).
     // A missing key in the file means the default set. Display order is the registry's, not
     // the order stored here. Monitors.selected filters this list, so unknown or unavailable
     // ids are harmless.
     readonly property var monitorIds: Array.from(st.monitors)
     function setMonitorIds(ids: var): void { st.monitors = ids }
-    // Full ↔ autohide (rails or hidden, per config). From an autohidden frame, back to full.
-    function toggleAutohide(): void {
-        setFrameMode(frameMode === "full" ? autohideMode : "full")
-    }
 
     // FileView reads (and can write) one file. A JsonAdapter child maps the JSON
     // document onto QML properties: each `property` below is a key, and its initial
@@ -161,12 +159,11 @@ Singleton {
                 property string fixed: ""
             }
             property JsonObject autohide: JsonObject {
-                property string mode: "rails"
                 property bool animateWindows: true
                 property int retractMs: 300
-                property bool edgesFirst: false
                 property int zoneIntervalMs: 33
                 property bool appletPeek: true
+                property string reveal: "click"
             }
             property JsonObject terminal: JsonObject {
                 property real heightRatio: 0.5
@@ -175,6 +172,7 @@ Singleton {
                 property int buttonRadius: 5
                 property int appletMargin: 8
                 property int railThickness: 14
+                property int topHandleWidth: 40
                 property string overlaySwap: "tuck"
             }
             property JsonObject launcher: JsonObject {
@@ -194,7 +192,7 @@ Singleton {
     }
 
     // The shell-owned file. Unlike config.json this one is written: whenever a
-    // property of the adapter is assigned (setFrameMode / setMonitorIds), the adapter
+    // property of the adapter is assigned (toggleLeft / setMonitorIds), the adapter
     // emits `adapterUpdated`, and writeAdapter() saves the whole JSON document.
     // blockLoading makes the initial read synchronous, so the saved frame mode is
     // known before the first frame is drawn. No watchChanges: only we write it.
@@ -206,7 +204,9 @@ Singleton {
         onAdapterUpdated: writeAdapter()
         JsonAdapter {
             id: st
-            property string frameMode: "full"
+            property bool leftHidden: false
+            property bool topHidden: false
+            property bool bottomHidden: false
             // A typed list, not `var`: JsonAdapter did not load a saved array into a
             // `var` property, so the choice was lost whenever the shell restarted.
             property list<string> monitors: ["cpu", "mem", "pwr", "net"]

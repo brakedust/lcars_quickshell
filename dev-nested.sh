@@ -11,7 +11,7 @@
 #   --gallery         open the component gallery on start
 #
 # IPC to the nested instance needs its display, e.g.:
-#   WAYLAND_DISPLAY=wayland-lcars-dev qs ipc -p "$PWD/shell" call frame setMode rails
+#   WAYLAND_DISPLAY=wayland-lcars-dev qs ipc -p "$PWD/shell" call frame toggleLeft
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "$0")" && pwd)"

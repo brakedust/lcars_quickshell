@@ -21,12 +21,16 @@ Item {
     id: root
 
     required property ShellScreen screen
+    // Horizontal (a row of buttons, bottom edge) or vertical (a column of name rows, left column).
+    property bool vertical: false
 
     // Layout.* are attached properties: hints that the parent layout (the Applet's) reads.
-    Layout.fillHeight: true
+    Layout.fillHeight: !vertical
+    Layout.fillWidth: vertical
     // Wants room for every button at full width; shrinks when the panel is short.
     readonly property int count: tasks.count
-    implicitWidth: count === 0 ? 0 : count * Theme.px(190) + (count - 1) * Theme.gap
+    implicitWidth: vertical ? 0 : count === 0 ? 0 : count * Theme.px(190) + (count - 1) * Theme.gap
+    implicitHeight: vertical ? count * Theme.rowHeight + Math.max(0, count - 1) * Theme.gap : 0
 
     // The current virtual desktop (a KWin concept), used by the filter below.
     TaskManager.VirtualDesktopInfo { id: desktops }
@@ -48,8 +52,11 @@ Item {
     readonly property int buttonWidth: tasks.count === 0 ? 0
         : Math.min(Theme.px(190), Math.floor((width - (tasks.count - 1) * Theme.gap) / tasks.count))
 
-    Row {
-        height: parent.height
+    // One column (vertical) or one row (horizontal) of buttons.
+  Grid {
+        columns: root.vertical ? 1 : Math.max(1, tasks.count)
+        height: root.vertical ? root.implicitHeight : root.height
+        width: root.width
         spacing: Theme.gap
 
         // One Button per window. `index` is the row number and `model` gives access to the
@@ -63,8 +70,8 @@ Item {
                 // allow as property names, so read them through `model`.
                 required property var model
 
-                width: root.buttonWidth
-                height: root.height
+                width: root.vertical ? root.width : root.buttonWidth
+                height: root.vertical ? Theme.rowHeight : root.height
                 labelSize: Theme.fontBody
                 cornerRadius: Theme.px(Config.panelButtonRadius, 0)
                 label: model.AppName || model.display

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=LCARS Bottom Panel
+Comment=Show or hide the LCARS bottom panel
+Exec=@QS@ ipc -c lcars call frame toggleBottom
+NoDisplay=true
+X-KDE-Shortcuts=Meta+Shift+B

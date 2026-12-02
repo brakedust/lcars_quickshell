@@ -354,68 +354,106 @@ PanelWindow {
                 // `currentIndex` is the keyboard selection (set by root.select());
                 // the attached property ListView.isCurrentItem tells each delegate
                 // whether it is that row.
-                delegate: Rectangle {
+                // Each application is three pills sharing one tone: icon (left
+                // rounded), name (square), description (right rounded). Tones
+                // rotate blue, blue dim, grey by row so neighbours differ.
+                delegate: Item {
                     id: row
                     required property var modelData
                     required property int index
                     readonly property bool current: ListView.isCurrentItem
+                    readonly property int tone: index % 3
+                    readonly property color pillColor: tone === 0 ? Theme.blue : tone === 1 ? Theme.blueDim : Theme.slate700
+                    readonly property color inkColor: tone === 0 ? Theme.black : tone === 1 ? Theme.blue : Theme.slate100
 
-                    width: list.width
+                    width: Math.min(list.width, root.screen.width / 2)
                     height: Theme.px(52)
-                    color: current ? Theme.slate100 : mouse.containsMouse ? Theme.slate900 : "transparent"
-                    border.width: current ? 0 : Theme.borderWidth
-                    border.color: Theme.slate700
+                    opacity: current || mouse.containsMouse ? 1 : 0.6
 
-                    // Icon is loaded in the background at exactly 32 px (`sourceSize`
-                    // limits the decode size). Apps.iconSource resolves a theme icon
-                    // name or absolute path to a URL.
-                    Image {
-                        id: icon
-                        x: Theme.px(12)
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: Theme.px(32); height: width
-                        sourceSize: Qt.size(width, height)
-                        source: Apps.iconSource(row.modelData.icon)
-                        asynchronous: true
-                    }
-                    // Blue outline stands in until the icon is loaded (or if it has none).
-                    Rectangle {
-                        visible: icon.status !== Image.Ready
-                        anchors.fill: icon
-                        color: "transparent"
-                        border.width: Theme.borderWidth
-                        border.color: Theme.blue
-                    }
-                    // Row text: name (at most 45% of the row), then description
-                    // filling the space up to the right-aligned decorative code.
-                    // `baseline` anchors line the three texts up on one baseline.
-                    Label {
-                        id: name
-                        anchors { left: icon.right; leftMargin: Theme.px(16); verticalCenter: parent.verticalCenter }
-                        width: Math.min(implicitWidth, parent.width * 0.45)
-                        text: row.modelData.name
-                        size: Theme.fontHeadline
-                        color: row.current ? Theme.black : Theme.slate300
-                        font.weight: row.current ? Font.DemiBold : Font.Medium
-                    }
-                    Label {
-                        anchors {
-                            left: name.right; leftMargin: Theme.px(16); right: code.left; rightMargin: Theme.px(16)
-                            baseline: name.baseline
+                    Row {
+                        anchors.fill: parent
+                        spacing: Theme.gap
+
+                        // Left pill: rounded on the outer (left) end, holds the icon.
+                        Item {
+                            id: iconPill
+                            width: Theme.px(64)
+                            height: row.height
+                            Rectangle {
+                                anchors.fill: parent
+                                color: row.pillColor
+                                topLeftRadius: height * 0.5
+                                bottomLeftRadius: height * 0.5
+                            }
+                            // Icon is loaded in the background at exactly 32 px (`sourceSize`
+                            // limits the decode size). Apps.iconSource resolves a theme icon
+                            // name or absolute path to a URL.
+                            Image {
+                                id: icon
+                                anchors.centerIn: parent
+                                width: Theme.px(32); height: width
+                                sourceSize: Qt.size(width, height)
+                                source: Apps.iconSource(row.modelData.icon)
+                                asynchronous: true
+                            }
+                            // Outline stands in until the icon is loaded (or if it has none).
+                            Rectangle {
+                                visible: icon.status !== Image.Ready
+                                anchors.centerIn: parent
+                                width: Theme.px(32); height: width
+                                color: "transparent"
+                                border.width: Theme.borderWidth
+                                border.color: row.inkColor
+                            }
                         }
-                        text: row.modelData.genericName || row.modelData.comment
-                        size: Theme.fontBody
-                        color: row.current ? Theme.black : Theme.slate700
+
+                        // Middle pill: square ends, holds the application name. Fixed width
+                        // for every row; longer names are clipped.
+                        Rectangle {
+                            id: namePill
+                            height: row.height
+                            width: Math.round(row.width * 0.4)
+                            clip: true
+                            color: row.pillColor
+                            Label {
+                                id: nameLabel
+                                anchors { left: parent.left; leftMargin: Theme.labelPadding; verticalCenter: parent.verticalCenter }
+                                width: namePill.width - Theme.labelPadding * 2
+                                text: row.modelData.name
+                                size: Theme.fontHeadline
+                                color: row.inkColor
+                                font.weight: row.current ? Font.DemiBold : Font.Medium
+                            }
+                        }
+
+                        // Right pill: rounded on the outer (right) end, holds the description and code.
+                        Item {
+                            id: descPill
+                            width: Math.max(0, row.width - iconPill.width - namePill.width - Theme.gap * 2)
+                            height: row.height
+                            Rectangle {
+                                anchors.fill: parent
+                                color: row.pillColor
+                                topRightRadius: height / 2
+                                bottomRightRadius: height / 2
+                            }
+                            Label {
+                                anchors { left: parent.left; leftMargin: Theme.px(16); right: code.left; rightMargin: Theme.px(16); verticalCenter: parent.verticalCenter }
+                                text: row.modelData.genericName || row.modelData.comment
+                                size: Theme.fontBody
+                                color: row.inkColor
+                            }
+                            Label {
+                                id: code
+                                anchors { right: parent.right; rightMargin: Theme.px(16); verticalCenter: parent.verticalCenter }
+                                text: Apps.code(row.modelData)
+                                size: Theme.fontLabel
+                                color: row.inkColor
+                            }
+                        }
                     }
-                    Label {
-                        id: code
-                        anchors { right: parent.right; rightMargin: Theme.px(12); baseline: name.baseline }
-                        text: Apps.code(row.modelData)
-                        size: Theme.fontLabel
-                        color: row.current ? Theme.black : Theme.slate700
-                    }
-                    // Whole row is clickable; hover feeds the row colour above
-                    // (`mouse.containsMouse`). Clicking selects the row, then launches it.
+
+                    // Whole row is clickable. Clicking selects the row, then launches it.
                     MouseArea {
                         id: mouse
                         anchors.fill: parent

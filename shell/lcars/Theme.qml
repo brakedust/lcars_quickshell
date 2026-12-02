@@ -52,9 +52,9 @@ Singleton {
     readonly property int elbowInnerRadius: px(14, 6)       // full-size elbow: inner (concave) radius
     readonly property int elbowArm: px(72, 30)          // horizontal reach of an elbow beyond the column
     readonly property int railThickness: px(Config.railThickness, 1)  // every rail, on every edge (config: panel.railThickness)
-    readonly property int railOuterRadius: px(20, 8)        // thin (Rails mode) elbow radii
+    readonly property int railOuterRadius: px(20, 8)        // thin (hidden-panel) elbow radii
     readonly property int railInnerRadius: px(8, 4)
-    // Space a rail reserves (rail + small gap), i.e. the exclusive zone in Rails mode.
+    // Space a rail reserves (rail + small gap), i.e. the exclusive zone of a hidden panel.
     readonly property int railZone: px(20, 10)
     // Exclusive zone of the left column in Full mode (column + gap to the hairline).
     readonly property int columnZone: columnWidth + px(10, 4)

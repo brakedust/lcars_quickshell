@@ -10,12 +10,12 @@ import qs.services
 // Children are placed in the panel (a RowLayout); use
 // `Item { Layout.fillWidth: true }` to push items to the right.
 //
-// The edge never changes size: `collapse` (0 full … 1 rails) narrows the elbow's
-// vertical arm (it keeps its length, so it still meets the left rail's first
-// segment) while its text fades, and slides the panel behind the rail. The rail
-// and its segments stay exactly where they are. In Rails mode
-// the segments are clickable (`appletClicked`) so a single applet can be
-// slid out (`peeked`).
+// The edge never changes size. `collapse` (0 shown … 1 hidden) slides this edge's panel
+// behind its rail, and makes the rail's segments clickable (`appletClicked`) so a single
+// applet can be slid out (`peeked`). `elbowCollapse` (0 … 1) narrows the elbow's vertical arm
+// (it keeps its length, so it still meets the left rail's first segment) and fades its text;
+// Frame drives it from the left column, so the elbows shrink when the left panel hides.
+// The rail and its segments stay exactly where they are.
 //
 // Without an elbow (secondary screens) the rail and panel start with pill caps.
 //
@@ -42,14 +42,18 @@ Item {
     property string leadLabel: ""                // pill-cap label when elbow is false
     property var segments: rail.standard
     property bool hairline: true
+    property int handleWidth: 0                  // hide handle at the rail's right end; the rail and applets stop a gap short of it
+    readonly property real handleReserve: handleWidth > 0 ? handleWidth + Theme.gap : 0
     property bool elbowInteractive: false         // emits elbowClicked, hover cursor
     readonly property bool elbowHovered: elbowArea.containsMouse
     readonly property bool elbowPressed: elbowArea.pressed
 
-    // Set by Frame.qml: how far the edge has collapsed into rails, and which applet (if
-    // any) is currently slid out.
-    property real collapse: 0                    // 0 = full frame, 1 = rails only
-    property var peeked: null                    // the applet slid out in Rails mode
+    // Set by Frame.qml: how far this edge's panel is hidden (0 = shown, 1 = behind its rail),
+    // how far the elbow has shrunk (driven by the left panel), and which applet (if any) is
+    // currently slid out.
+    property real collapse: 0                    // 0 = panel shown, 1 = panel hidden (rail only)
+    property real elbowCollapse: 0               // 0 = elbow full, 1 = elbow shrunk to its rail
+    property var peeked: null                    // the applet slid out while the panel is hidden
 
     // An active overlay takes over the panel (see Chrome.qml): `swap` runs 0 (desktop) to 1
     // (overlay) and `swapStyle` picks how the two panels trade places. The desktop applets
@@ -76,7 +80,12 @@ Item {
 
     signal elbowClicked
     signal appletClicked(var applet)
+    // Forwarded from the rail: the pointer entered or left an applet segment.
+    signal appletHovered(var applet, bool inside)
 
+    // True while the pointer is anywhere over this edge (used by the hover-reveal close timer).
+    readonly property alias pointerOver: edgeHover.hovered
+    HoverHandler { id: edgeHover }
     default property alias content: panel.data
 
     // With applets the panel starts/ends where their segments do, so the content stays put.
@@ -84,11 +93,13 @@ Item {
 
     readonly property bool isTop: edge === "top"
     readonly property int panelInset: Theme.px(30)      // gap between the left column and the panel content
+    // False hides the applet panel (its background, hairline and applets); the rail stays.
+    property bool panelShown: true
     // The elbow keeps its width so the rail doesn't move; only the vertical arm narrows.
     readonly property int elbowWidth: Theme.columnWidth + Theme.elbowArm
 
-    // Linear blend between a (collapse = 0) and b (collapse = 1); used for the elbow morph.
-    function mix(a: real, b: real): real { return a + (b - a) * collapse }
+    // Linear blend between a (elbow full) and b (elbow shrunk); used for the elbow morph.
+    function mix(a: real, b: real): real { return a + (b - a) * elbowCollapse }
 
     implicitWidth: 800
     implicitHeight: Theme.frameEdgeHeight
@@ -107,13 +118,14 @@ Item {
     // rectangle, and also stops pointer events from reaching hidden parts.)
     Item {
         id: panelClip
+        visible: root.panelShown
         x: root.elbow ? Theme.columnWidth : 0
         y: root.isTop ? Theme.railThickness : 0
         width: root.width - x
         height: root.height - Theme.railThickness
         clip: true
 
-        // Slides away with the panel, so Rails mode shows the application behind it.
+        // Slides away with the panel, so the application behind it shows once it is hidden.
         Rectangle {
             width: parent.width
             height: parent.height
@@ -142,7 +154,7 @@ Item {
             visible: root.swap < 1 && !root.handover
             x: root.elbow ? root.panelInset - root.appletBleed : 0
             y: root.isTop ? Theme.railGap : parent.height - Theme.railGap - Theme.rowHeight
-            width: panelClip.width - x - Theme.px(10) + root.appletBleed
+            width: panelClip.width - x - Theme.px(10) + root.appletBleed - root.handleReserve
             height: Theme.rowHeight
             spacing: Theme.gap
             opacity: root.swapStyle === "colour" ? 1 - root.swap : 1
@@ -215,14 +227,16 @@ Item {
         id: rail
         x: root.elbow ? root.elbowWidth + Theme.gap : 0
         y: root.isTop ? 0 : root.height - height
-        width: root.width - x
+        width: root.width - x - root.handleReserve
         appletPanel: root.elbow ? root.activePanel : null
+        squareEnd: root.handleWidth > 0
         // The panel sits inside panelClip, which is offset from the rail's parent.
         panelOrigin: Qt.point(panelClip.x + root.activePanel.x, panelClip.y + root.activePanel.y)
-        // Only in Rails mode do clicks on a segment slide its applet out.
+        // Only while the panel is hidden do clicks on a segment slide its applet out.
         interactive: root.collapse > 0.99
         flash: root.swapStyle === "colour" ? Math.sin(Math.PI * root.swap) : 0
         onAppletClicked: applet => root.appletClicked(applet)
+        onAppletHovered: (applet, inside) => root.appletHovered(applet, inside)
         segments: root.elbow ? root.segments
                              : [{ width: 120, color: Theme.slate500, cap: "left" }].concat(root.segments)
     }
@@ -238,7 +252,7 @@ Item {
         label: root.elbowLabel
         caption: root.elbowCaption
         labelSize: root.elbowLabelSize
-        textOpacity: Math.max(0, 1 - 2 * root.collapse)
+        textOpacity: Math.max(0, 1 - 2 * root.elbowCollapse)
         columnWidth: root.mix(Theme.columnWidth, Theme.railThickness)
         outerRadius: root.mix(Theme.elbowOuterRadius, Theme.railOuterRadius)
         innerRadius: root.mix(Theme.elbowInnerRadius, Theme.railInnerRadius)

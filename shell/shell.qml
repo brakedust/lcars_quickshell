@@ -93,12 +93,12 @@ ShellRoot {
 
     // Each IpcHandler exposes its functions under `target` to `qs ipc ... call`.
     // Parameter/return types are required (and checked) so the CLI can parse
-    // arguments. Frame mode is full | rails | hidden (see services/Config.qml).
+    // arguments. Each panel toggles on its own (see services/Config.qml).
     IpcHandler {
         target: "frame"
-        function setMode(mode: string): void { Config.setFrameMode(mode) }
-        function mode(): string { return Config.frameMode }
-        function toggleAutohide(): void { Config.toggleAutohide() }
+        function toggleLeft(): void { Config.toggleLeft() }
+        function toggleTop(): void { Config.toggleTop() }
+        function toggleBottom(): void { Config.toggleBottom() }
     }
 
     // The overlays' windows (Gallery, MonitorPicker, ConfigWindow) are listed above;

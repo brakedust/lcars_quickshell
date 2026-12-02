@@ -21,7 +21,8 @@ Use these terms consistently in code, comments, IPC names, and conversation.
 | **Chrome** | The set of left rail, top panel and bottom panel that the frame lends to an active overlay. Owned by `services/Chrome.qml`. |
 | **Overlay** | A full-area layer-shell surface that takes over the chrome while open: Launcher, Switcher, Config, Monitors, Gallery. See section 3. |
 | **Peek** | A brief slide-out of a collapsed applet so its state is visible without opening the frame. |
-| **Autohide modes** | The frame's display levels: **full** (level 0, everything visible), **rails** (level 1, thin rails only), and **hidden** (level 2, the frame slides away). The setting is `AUTOHIDE`. |
+| **Panel hiding** | Each panel (left column, top edge, bottom edge) hides on its own, leaving its rail visible. Hiding the left panel also shrinks the top and bottom elbows to rails. The settings are `Config.leftHidden`, `topHidden` and `bottomHidden`. |
+| **Hide handle** | The blue block at the right end of the top or bottom rail (`Frame.qml`). Clicking it toggles that panel. It is not a segment: the rail stops a gap short of it, its neighbour's right end is square, and applets stay clear of it. Width is `Config.topHandleWidth`. |
 | **Box** | A rectangular label block, `lcars/Box.qml`. Variants: `outline`, `panel`, `highlight`, `primary`. |
 | **Button** | An interactive block, `lcars/Button.qml`. Visual states: normal, hover, pressed, active (toggled), primary, disabled. |
 | **Readout** | A system-monitor panel, `lcars/Readout.qml`, usually holding a `Gauge`. Height is `Theme.readoutHeight`. |
@@ -48,7 +49,7 @@ sees the same rails and panels, but with the overlay's content in the centre.
 ### 3.1 Behavior rules
 
 - **Chrome ownership (D1, D3)**: an overlay calls `Chrome.request(id, {rail, topPanel, bottomPanel})` when it opens and `Chrome.release(id)` when it closes. Only one overlay owns the chrome. The newest request wins, and the previous owner receives `Chrome.displaced(id)`. `release` does nothing unless the caller is the owner.
-- **Full chrome (D1)**: while an overlay is active, the primary frame shows full level (`Chrome.minLevel` is 0), whatever the autohide setting.
+- **Full chrome (D1)**: while an overlay is active, the primary frame shows all its panels, whatever their hidden state (`Config.*Hidden` is not changed).
 - **AUTOHIDE is hidden (D5)**: the AUTOHIDE control is not offered while an overlay is active.
 - **Primary screen only (D4)**: overlays bind `screen: root.primaryScreen` and show only on the primary display.
 - **Mutual exclusion**: Launcher and Switcher are exclusive. Use `Overlays.setLauncher()` and `Overlays.setSwitcher()`, not the raw flags, so the other one closes.
@@ -97,7 +98,7 @@ Rules for every style:
 
 Keys are handled in a single `Keys.onPressed` `switch` on `event.key`, with `event.accepted = true` for handled keys. Clicks must not steal keyboard focus, so `lcars/Button.qml` keeps the default `NoFocus` policy.
 
-Global shortcuts are KDE shortcuts, not Quickshell ones. Each one is a hidden `.desktop` file in `session/` with `X-KDE-Shortcuts`, listed in `SHORTCUT_FILES` in `scripts/common.sh`. Current bindings: Meta+Space launcher, Meta+X switcher, Meta+C frame, Meta+, configuration. The LCARS configuration overlay's KEYBOARD page lists them.
+Global shortcuts are KDE shortcuts, not Quickshell ones. Each one is a hidden `.desktop` file in `session/` with `X-KDE-Shortcuts`, listed in `SHORTCUT_FILES` in `scripts/common.sh`. Current bindings: Meta+Space launcher, Meta+X switcher, Meta+C left panel, Meta+Shift+T top panel, Meta+Shift+B bottom panel, Meta+, configuration. The LCARS configuration overlay's KEYBOARD page lists them.
 
 ## 4. Code conventions
 

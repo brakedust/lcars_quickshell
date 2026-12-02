@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=LCARS Top Panel
+Comment=Show or hide the LCARS top panel
+Exec=@QS@ ipc -c lcars call frame toggleTop
+NoDisplay=true
+X-KDE-Shortcuts=Meta+Shift+T
