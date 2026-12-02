@@ -19,7 +19,7 @@ PanelWindow {
 
     // Index into `sections`: the section shown in the main content.
     property int section: 0
-    readonly property var sections: ["AUTOHIDE", "DISPLAY", "WALLPAPER", "KEYBOARD"]
+    readonly property var sections: ["AUTOHIDE", "DISPLAY", "WALLPAPER", "FONTS", "KEYBOARD"]
 
     // Open/close lifecycle, as in Launcher.qml: `progress` animates the fade, and `mapped`
     // keeps the surface up until the fade-out has finished.
@@ -356,6 +356,14 @@ PanelWindow {
 
             SettingRow {
                 page: 1
+                title: "LAUNCHER STYLE"
+                hint: "Which launcher Meta+Space opens. Classic is the original; LCARS is the second design"
+                Choice { label: "CLASSIC"; active: Config.launcherStyle === "classic"; onClicked: Config.setLauncherStyle("classic") }
+                Choice { label: "LCARS"; active: Config.launcherStyle === "lcars"; onClicked: Config.setLauncherStyle("lcars") }
+            }
+
+            SettingRow {
+                page: 1
                 title: "APPLET MARGIN"
                 hint: "How far a rail segment extends past its applet, in logical pixels"
                 Stepper {
@@ -416,13 +424,90 @@ PanelWindow {
 
             SettingRow {
                 page: 3
+                title: "MICRO FONT"
+                hint: "Smallest size: codes and captions, in logical pixels before UI scale"
+                Stepper {
+                    value: Config.fontMicro
+                    minimum: 8; maximum: 72; step: 1; unit: " PX"
+                    setter: v => Config.setFontMicro(v)
+                }
+            }
+
+            SettingRow {
+                page: 3
+                title: "LABEL FONT"
+                hint: "Row labels and small readouts"
+                Stepper {
+                    value: Config.fontLabel
+                    minimum: 8; maximum: 72; step: 1; unit: " PX"
+                    setter: v => Config.setFontLabel(v)
+                }
+            }
+
+            SettingRow {
+                page: 3
+                title: "BODY FONT"
+                hint: "Body text and buttons"
+                Stepper {
+                    value: Config.fontBody
+                    minimum: 8; maximum: 72; step: 1; unit: " PX"
+                    setter: v => Config.setFontBody(v)
+                }
+            }
+
+            SettingRow {
+                page: 3
+                title: "ITEM FONT"
+                hint: "Task and item text"
+                Stepper {
+                    value: Config.fontItem
+                    minimum: 8; maximum: 72; step: 1; unit: " PX"
+                    setter: v => Config.setFontItem(v)
+                }
+            }
+
+            SettingRow {
+                page: 3
+                title: "VALUE FONT"
+                hint: "Readout values"
+                Stepper {
+                    value: Config.fontValue
+                    minimum: 8; maximum: 72; step: 1; unit: " PX"
+                    setter: v => Config.setFontValue(v)
+                }
+            }
+
+            SettingRow {
+                page: 3
+                title: "HEADLINE FONT"
+                hint: "Section and overlay headings"
+                Stepper {
+                    value: Config.fontHeadline
+                    minimum: 8; maximum: 72; step: 1; unit: " PX"
+                    setter: v => Config.setFontHeadline(v)
+                }
+            }
+
+            SettingRow {
+                page: 3
+                title: "DISPLAY FONT"
+                hint: "Clock and stardate"
+                Stepper {
+                    value: Config.fontDisplay
+                    minimum: 8; maximum: 72; step: 1; unit: " PX"
+                    setter: v => Config.setFontDisplay(v)
+                }
+            }
+
+            SettingRow {
+                page: 4
                 title: "CONFIGURATION"
                 hint: "Opens and closes this overlay"
                 Label { text: "META + ,"; color: Theme.blue; size: Theme.fontValue }
             }
 
             SettingRow {
-                page: 3
+                page: 4
                 title: "LAUNCHER"
                 hint: "Opens the launcher. Opening it from here hands the chrome over to it"
                 Label { text: "META + SPACE"; color: Theme.blue; size: Theme.fontValue }
@@ -435,7 +520,7 @@ PanelWindow {
             }
 
             SettingRow {
-                page: 3
+                page: 4
                 title: "SWITCHER"
                 hint: "Opens the window switcher"
                 Label { text: "META + X"; color: Theme.blue; size: Theme.fontValue }
@@ -448,7 +533,7 @@ PanelWindow {
             }
 
             SettingRow {
-                page: 3
+                page: 4
                 title: "INSIDE AN OVERLAY"
                 hint: "Esc closes it. Tab and Shift+Tab move between its sections"
                 Label { text: "ESC  ·  TAB  ·  SHIFT + TAB"; color: Theme.blue; size: Theme.fontValue }

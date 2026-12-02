@@ -65,7 +65,7 @@ PanelWindow {
     //   WlrLayershell.keyboardFocus  whether it takes the keyboard
     id: root
 
-    readonly property bool open: Overlays.launcherOpen
+    readonly property bool open: Overlays.launcherOpen && Config.launcherStyle === "classic"
 
     // 0..1 animation phase of the fade/slide. It follows `open` through the
     // Behavior: a Behavior intercepts every change of that property and animates

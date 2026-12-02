@@ -77,13 +77,13 @@ Singleton {
     readonly property string monoFamily: "DejaVu Sans Mono"   // terminal (planned)
     // Size ladder, smallest to largest: codes · row labels · body · buttons/tasks ·
     // readout values · clock/stardate · launcher search.
-    readonly property int fontMicro: font(11)
-    readonly property int fontLabel: font(12)
-    readonly property int fontBody: font(16)
-    readonly property int fontItem: font(18)
-    readonly property int fontValue: font(22)
-    readonly property int fontHeadline: font(26)
-    readonly property int fontDisplay: font(40)
+    readonly property int fontMicro: font(Config.fontMicro)
+    readonly property int fontLabel: font(Config.fontLabel)
+    readonly property int fontBody: font(Config.fontBody)
+    readonly property int fontItem: font(Config.fontItem)
+    readonly property int fontValue: font(Config.fontValue)
+    readonly property int fontHeadline: font(Config.fontHeadline)
+    readonly property int fontDisplay: font(Config.fontDisplay)
 
     // ---- motion -------------------------------------------------------------
     // Durations in milliseconds. The hide animation's per-part duration is Config.retractMs

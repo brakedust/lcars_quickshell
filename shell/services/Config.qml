@@ -62,6 +62,17 @@ Singleton {
     readonly property int railThickness: Math.min(30, Math.max(6, cfg.panel.railThickness))
     // How an overlay takes over the panels: tuck | roll | cascade | colour (unknown values: tuck).
     readonly property string overlaySwap: ["tuck", "roll", "cascade", "colour"].includes(cfg.panel.overlaySwap) ? cfg.panel.overlaySwap : "tuck"
+    // Which launcher overlay answers Meta+Space: classic | lcars (unknown values: classic).
+    readonly property string launcherStyle: cfg.launcher.style === "lcars" ? "lcars" : "classic"
+    // Font sizes, logical px, clamped to 8…72 (Theme applies uiScale).
+    readonly property int fontMicro: clampFont(cfg.fonts.micro)
+    readonly property int fontLabel: clampFont(cfg.fonts.label)
+    readonly property int fontBody: clampFont(cfg.fonts.body)
+    readonly property int fontItem: clampFont(cfg.fonts.item)
+    readonly property int fontValue: clampFont(cfg.fonts.value)
+    readonly property int fontHeadline: clampFont(cfg.fonts.headline)
+    readonly property int fontDisplay: clampFont(cfg.fonts.display)
+    function clampFont(px: int): int { return Math.min(72, Math.max(8, px)) }
     // Hide animation: ms per part (at least 1), which part goes first, and the zone update period.
     readonly property int retractMs: Math.max(1, cfg.autohide.retractMs)
     readonly property bool edgesFirst: cfg.autohide.edgesFirst
@@ -84,6 +95,14 @@ Singleton {
     function setAppletMargin(margin: int): void { cfg.panel.appletMargin = margin }
     function setRailThickness(thickness: int): void { cfg.panel.railThickness = thickness }
     function setOverlaySwap(style: string): void { cfg.panel.overlaySwap = style }
+    function setLauncherStyle(style: string): void { cfg.launcher.style = style === "lcars" ? "lcars" : "classic" }
+    function setFontMicro(px: int): void { cfg.fonts.micro = px }
+    function setFontLabel(px: int): void { cfg.fonts.label = px }
+    function setFontBody(px: int): void { cfg.fonts.body = px }
+    function setFontItem(px: int): void { cfg.fonts.item = px }
+    function setFontValue(px: int): void { cfg.fonts.value = px }
+    function setFontHeadline(px: int): void { cfg.fonts.headline = px }
+    function setFontDisplay(px: int): void { cfg.fonts.display = px }
     function setWallpaperMode(mode: string): void { cfg.wallpaper.mode = mode }
     function setWallpaperIntervalMin(minutes: int): void { cfg.wallpaper.intervalMin = minutes }
     function setWallpaperFixed(id: string): void { cfg.wallpaper.fixed = id }
@@ -157,6 +176,19 @@ Singleton {
                 property int appletMargin: 8
                 property int railThickness: 14
                 property string overlaySwap: "tuck"
+            }
+            property JsonObject launcher: JsonObject {
+                property string style: "classic"
+            }
+            // Font sizes in logical px (before uiScale), one per Theme font token.
+            property JsonObject fonts: JsonObject {
+                property int micro: 11
+                property int label: 12
+                property int body: 16
+                property int item: 18
+                property int value: 22
+                property int headline: 26
+                property int display: 40
             }
         }
     }

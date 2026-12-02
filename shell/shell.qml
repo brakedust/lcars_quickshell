@@ -88,6 +88,7 @@ ShellRoot {
 
     // Full-area overlays; each shows itself while its Overlays.*Open flag is set.
     Launcher { screen: root.primaryScreen }
+    LcarsLauncher { screen: root.primaryScreen }
     Switcher { screen: root.primaryScreen }
 
     // Each IpcHandler exposes its functions under `target` to `qs ipc ... call`.

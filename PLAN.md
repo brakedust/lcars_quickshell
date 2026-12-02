@@ -446,7 +446,10 @@ by `shell/services/Config.qml`; every key is optional (defaults below):
   "terminal": { "heightRatio": 0.5 },    // Phase 6
   "panel": { "buttonRadius": 5,         // panel button corner radius (logical px)
              "appletMargin": 8,         // rail overhang past each applet (logical px, 0…20)
-             "railThickness": 14 }      // thickness of every rail (logical px, 6…30)
+             "railThickness": 14 },     // thickness of every rail (logical px, 6…30)
+  "launcher": { "style": "classic" },   // Meta+Space launcher: classic | lcars
+  "fonts": { "micro": 11, "label": 12, "body": 16, "item": 18,   // font sizes (logical px,
+             "value": 22, "headline": 26, "display": 40 }        // 8…72, before uiScale)
 }
 ```
 
