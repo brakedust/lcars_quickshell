@@ -27,11 +27,12 @@ Plan a Bluetooth pairing and connection applet for the LCARS Quickshell panel. S
 
 - [x] **Persist the plan** — saved at `docs/plans/bluetooth_plan.md`; no implementation files changed.
 - [x] **Verify Bluetooth integration** — confirmed the installed Quickshell 0.2.1 `Quickshell.Bluetooth` API and BlueZ 5.88 runtime; the service is active and the adapter is powered/pairable. Device pairing, connection and battery APIs are available. Active audio profile and structured QML operation errors are not exposed and remain bounded limitations as described above.
-- [ ] **Integrate Bluetooth state/service** — consume the native `Bluetooth` singleton and default adapter/device models for observable adapter, paired/discovered, connection, pairing, and optional battery state. Avoid adding another daemon or shell-command dependency.
-- [ ] **Build the device bay and pairing flow** — create the Bluetooth glyph/control, hover-open framed device list, connected/disconnected colors, AirPods details where available, explicit connect/disconnect rows, and the `PAIR NEW DEVICE` discovery/pairing subpanel.
-- [ ] **Add audio-tool actions** — expose BudsLink and JamesDSP as direct launch actions only when their desktop entries are installed; launch through `Apps.launch()`.
-- [ ] **Integrate into the primary top panel** — add the applet using the existing `Applet` pattern in `Frame.qml`, visible only on the primary screen.
-- [ ] **Validate behavior** — run the narrowest available QML checks and a Quickshell runtime check; verify paired-device listing, connect/disconnect, discovery/pairing, state colors, AirPods optional details, app-launch availability, and visible failures for unavailable operations.
+- [x] **Integrate Bluetooth state/service** — added `BluetoothDevices.qml` over the native `Bluetooth` singleton; runtime probe confirmed the adapter and reactive device model become available after BlueZ initialization.
+- [x] **Build the device bay and pairing flow** — added the Bluetooth glyph, hover-open framed device bay, colored paired-device pills, AirPods battery/profile details when available, explicit connect/disconnect, and a discovery/pairing subpanel.
+- [x] **Add audio-tool actions** — BudsLink and JamesDSP launch actions resolve installed desktop entries only and use `Apps.launch()`.
+- [x] **Integrate into the primary top panel** — added the applet to `Frame.qml` through the existing `Applet` pattern, primary screen only.
+- [x] **Fix pairing bay layout** — the device bay and pairing subpanel now size from explicit row heights, so the popup grows and shrinks cleanly when the PAIR NEW DEVICE / CLOSE PAIRING BAY toggle is used. Verified open and closed states with a temporary probe (removed afterwards).
+- [~] **Validate behavior (in progress)** — a temporary Quickshell probe loaded the integrated `Frame` and Bluetooth/PipeWire QML without Bluetooth applet errors, and the pairing toggle layout was checked in both directions. Actual connect/disconnect/pair interactions and hardware-dependent profile/app availability remain untested to avoid changing paired-device state.
 
 ## Checklist workflow
 

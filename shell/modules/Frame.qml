@@ -354,6 +354,7 @@ Scope {
                     Label { text: frame.screenInfo; size: Theme.fontItem }
                 }
                 Applet { visible: frame.primary; MediaControls {} }
+                Applet { visible: frame.primary; BluetoothApplet {} }
                 // Invisible spacer that takes all the spare width, pushing SESSION to the right;
                 // the rail draws a filler segment under it.
                 Item { Layout.fillWidth: true }
