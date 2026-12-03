@@ -367,6 +367,14 @@ PanelWindow {
 
             SettingRow {
                 page: 1
+                title: "NOTIFICATION STYLE"
+                hint: "Apply the original card or the pill treatment to popups and history"
+                Choice { label: "CLASSIC"; active: Config.notificationStyle === "classic"; onClicked: Config.setNotificationStyle("classic") }
+                Choice { label: "PILL"; active: Config.notificationStyle === "pill"; onClicked: Config.setNotificationStyle("pill") }
+            }
+
+            SettingRow {
+                page: 1
                 title: "APPLET MARGIN"
                 hint: "How far a rail segment extends past its applet, in logical pixels"
                 Stepper {

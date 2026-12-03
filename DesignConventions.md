@@ -16,6 +16,7 @@ Use these terms consistently in code, comments, IPC names, and conversation.
 | **Rail** | A thin coloured bar along one edge of the frame (`Theme.railThickness`). The left rail holds the vertical applets. |
 | **Panel** | The content area beside a rail: the top panel, bottom panel, or left panel. Panels hold applets in rows. |
 | **Applet** | One self-contained LCARS widget placed in a rail or panel. Built on `lcars/Applet.qml`. Applets can be peeked and collapsed. |
+| **Icon applet** | An applet that shows only an icon on the panel, similar to a system tray icon. When the user activates the icon, the icon hides and the applet's panel opens from its segment. See 2.1. |
 | **Segment** | One visible block of a rail or panel, built from `lcars/Pill.qml`. Applets are made of segments. |
 | **Elbow** | The curved corner where a rail meets another rail or panel. Full-size elbows have `elbowOuterRadius` and `elbowInnerRadius`. Thin elbows (Rails mode) use the `rail*Radius` tokens. |
 | **Chrome** | The set of left rail, top panel and bottom panel that the frame lends to an active overlay. Owned by `services/Chrome.qml`. |
@@ -40,6 +41,28 @@ Use these terms consistently in code, comments, IPC names, and conversation.
 - **Spacing**: `Theme.gap` separates segments, boxes, and panels. `Theme.labelPadding` insets text inside boxes. `Theme.railGap` separates a rail from panel content. `panel.appletMargin` (Config, 0…20, default 8) sets how far a rail segment overhangs its content.
 - **Corners**: LCARS corners are capped. A pill end uses a radius of half its height (`capRadius`), so segments read as rounded bars.
 - **Motion**: use `Theme.animFast` (150 ms) for hover and colour changes, and `Theme.animNormal` (220 ms) for panels and peeked applets sliding. Use `Theme.easing` (OutCubic) for all of them. Do not add other durations or curves without a reason.
+
+### 2.1 Icon applets
+
+An icon applet is a compact applet whose resting state is a single icon on the panel, like a
+system tray icon. When the user activates the icon, the applet's panel is shown in place of the
+icon.
+
+- **Resting state**: only the icon is shown, as one segment in the rail or panel.
+- **Activation**: hovering or clicking the segment opens the panel. When the rail slides a hidden panel's applet out, the panel opens instead of the icon. The icon is hidden while the panel is open, and the segment shows its active colour.
+- **Dismissal**: the panel closes when the pointer leaves both the segment and the panel, or when the segment is clicked again.
+- **Implementation**: `lcars/IconApplet.qml` provides the segment, activation, and popup. The applet's icon is a Component (for example `lcars/BluetoothGlyph.qml`, a QML-drawn glyph), and its panel contents are its default children.
+- **Bluetooth** (`modules/BluetoothApplet.qml`) is an example. It shows its glyph and opens its device bay on hover.
+- **Placement**: group icon-only applets together in the primary top bar, immediately before the Session button.
+- **Popup surfaces**: an icon applet's panel is a `PopupWindow` anchored to the applet, as `IconApplet` and `SessionButton` do. Overlays (section 3) are not popups.
+
+### 2.2 Notification cards
+
+Notification popups and history entries share the style selected in the configuration
+overlay's DISPLAY section. **CLASSIC** is the default and retains the original popup card;
+**PILL** uses a black text field, an outlined hairline, and a pill-shaped app title. Use the
+same selected style for both live popups and notification history. Critical notifications
+retain their red urgency accent in either style.
 
 ## 3. Overlays
 
@@ -98,12 +121,12 @@ Rules for every style:
 
 Keys are handled in a single `Keys.onPressed` `switch` on `event.key`, with `event.accepted = true` for handled keys. Clicks must not steal keyboard focus, so `lcars/Button.qml` keeps the default `NoFocus` policy.
 
-Global shortcuts are KDE shortcuts, not Quickshell ones. Each one is a hidden `.desktop` file in `session/` with `X-KDE-Shortcuts`, listed in `SHORTCUT_FILES` in `scripts/common.sh`. Current bindings: Meta+Space launcher, Meta+X switcher, Meta+C left panel, Meta+Shift+T top panel, Meta+Shift+B bottom panel, Meta+, configuration. The LCARS configuration overlay's KEYBOARD page lists them.
+Global shortcuts are KDE shortcuts, not Quickshell ones. Each one is a `lcars-*.desktop` file in `session/` with `X-KDE-Shortcuts`, listed in `SHORTCUT_FILES` in `scripts/common.sh`. Current bindings: Meta+Space launcher, Meta+X switcher, Meta+Shift+L left panel, Meta+Shift+T top panel, Meta+Shift+B bottom panel, Meta+S configuration. The LCARS configuration overlay's KEYBOARD page lists them.
 
 ## 4. Code conventions
 
 - **Components**: one component per file, named after the file. The root object is the component. Set properties from outside with `Name { prop: value }`.
-- **Singletons**: `services/` and `lcars/Theme.qml` use `pragma Singleton`.
+- **Singletons**: most `services/` files and `lcars/Theme.qml` use `pragma Singleton`. `Splash.qml` is a plain component.
 - **State**: `Overlays` holds flags. `Chrome` holds chrome ownership. `Theme` holds tokens. Do not keep these in a component's local state.
 - **Bindings over imperative code**: derive appearance from state with bindings, as `Button.qml` does with `visualState`. Avoid imperative restyling.
 - **IPC**: every user-facing toggle has an `IpcHandler` in `shell.qml` under a `target`: `frame`, `gallery`, `monitors`, `config`, `launcher`, `switcher`, `shell`, `theme`. Call them with `qs ipc -c lcars call <target> <function>`.

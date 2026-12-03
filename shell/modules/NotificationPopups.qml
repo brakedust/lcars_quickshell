@@ -54,7 +54,7 @@ PanelWindow {
     id: root
 
     readonly property int maxCards: 4
-    readonly property var cards: Notifications.list.slice(-maxCards).reverse()   // newest first
+    readonly property var cards: Notifications.popupList.slice(-maxCards).reverse()   // newest first
 
     anchors { top: true; right: true }
     margins { top: Theme.px(16); right: Theme.px(16) }
@@ -96,6 +96,7 @@ PanelWindow {
         // actions, dismiss(), ...). Null-checked below for safety.
         property Notification notification
         readonly property bool critical: notification && notification.urgency === NotificationUrgency.Critical
+        readonly property bool pillStyle: Config.notificationStyle === "pill"
         // Colour of the elbow and header rail.
         readonly property color accent: critical ? Theme.red : Theme.slate500
 
@@ -110,6 +111,20 @@ PanelWindow {
             width: parent.width - x; height: parent.height - y
             color: Theme.black
             opacity: 0.88
+            visible: !card.pillStyle
+        }
+        Rectangle {
+            anchors.fill: parent
+            color: Theme.black
+            opacity: 0.96
+            visible: card.pillStyle
+        }
+        Hairline {
+            anchors.fill: parent
+            topCorner: true
+            bottomCorner: true
+            color: card.critical ? Theme.red : Theme.blue
+            visible: card.pillStyle
         }
 
         // Header, left to right: elbow (a vertical arm 12 px wide down the card's
@@ -125,6 +140,7 @@ PanelWindow {
             innerRadius: Theme.px(6)
             width: Theme.px(200)
             height: parent.height
+            visible: !card.pillStyle
         }
         // App name, right-aligned inside the elbow's top bar (black on accent).
         Label {
@@ -136,21 +152,40 @@ PanelWindow {
             color: Theme.black
             size: Theme.fontLabel
             font.weight: Font.DemiBold
+            visible: !card.pillStyle
         }
         // Rest of the header rail: from just after the elbow to 40 px short of the
         // right edge, where the end cap (Pill) takes over.
-        Rectangle { x: Theme.px(206); width: parent.width - x - Theme.px(40); height: Theme.px(20); color: card.critical ? Theme.red : Theme.slate300 }
+        Rectangle {
+            x: Theme.px(206); width: parent.width - x - Theme.px(40)
+            height: Theme.px(20)
+            color: card.critical ? Theme.red : Theme.slate300
+            visible: !card.pillStyle
+        }
         Pill {
             x: parent.width - width; width: Theme.px(34); height: Theme.px(20)
             rightCap: true
             color: Theme.slate700
+            visible: !card.pillStyle
+        }
+        Pill {
+            x: Theme.px(8); y: 0
+            width: Theme.px(200); height: Theme.px(20)
+            leftCap: true
+            rightCap: true
+            label: card.notification ? (card.notification.appName || "SYSTEM") : ""
+            labelSize: Theme.fontLabel
+            labelColor: Theme.black
+            color: card.critical ? Theme.red : Theme.blue
+            visible: card.pillStyle
         }
 
         // Text content under the header; `visible: text !== ""` hides an empty
         // summary/body so it takes no space in the layout.
         ColumnLayout {
             id: body
-            x: Theme.px(28); y: Theme.px(28)
+            x: card.pillStyle ? Theme.px(14) : Theme.px(28)
+            y: Theme.px(28)
             width: parent.width - x - Theme.px(14)
             spacing: Theme.px(4)
 

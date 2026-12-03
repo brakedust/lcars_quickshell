@@ -1,22 +1,28 @@
-import Quickshell
 import Quickshell.Bluetooth as Bluez
-import Quickshell.Widgets
 import Quickshell.Services.Pipewire
 import QtQuick
 import QtQuick.Layouts
 import qs.lcars
 import qs.services
 
-Item {
+// Bluetooth icon applet: the BluetoothGlyph on the panel, and the device bay as its
+// popup panel. Everything declared directly inside is the panel content.
+IconApplet {
     id: root
 
-    implicitWidth: Theme.rowHeight
-    implicitHeight: Theme.rowHeight
+    icon: Component {
+        BluetoothGlyph {
+            color: root.anyConnected ? Theme.blue
+                : root.hovered ? Theme.slate100 : Theme.slate900
+        }
+    }
+    normalColor: Theme.slate500
+    activeColor: Theme.slate100
+    outlineColor: root.anyConnected ? Theme.blue : Theme.slate700
+    panelHeight: root.bayContentHeight
+    onPanelClosed: root.closePairingPanel()
 
-    property bool menuOpen: false
     property bool pairingOpen: false
-    property bool triggerHovered: false
-    property bool popupHovered: false
     property bool scanTarget: false
     property string feedback: ""
     property bool feedbackError: false
@@ -89,27 +95,11 @@ Item {
     readonly property real bayContentHeight: Theme.rowHeight * (2 + (appsVisible ? 1 : 0) + (feedbackVisible ? 1 : 0))
         + pairedAreaHeight + pairingPanelHeight + Theme.gap * (bayItemCount - 1)
 
-    function openMenu(): void {
-        menuOpen = true
-        closeTimer.stop()
-    }
-
-    function scheduleClose(): void {
-        if (!triggerHovered && !popupHovered)
-            closeTimer.restart()
-    }
-
     function closePairingPanel(): void {
         pairingOpen = false
         scanTimeout.stop()
         if (adapter && adapter.discovering)
             setScanning(false)
-    }
-
-    function closeMenu(): void {
-        closeTimer.stop()
-        menuOpen = false
-        closePairingPanel()
     }
 
     function setScanning(enabled: bool): void {
@@ -219,53 +209,6 @@ Item {
         }
     }
 
-    HoverHandler {
-        id: triggerHover
-        onHoveredChanged: {
-            root.triggerHovered = hovered
-            if (hovered)
-                root.openMenu()
-            else
-                root.scheduleClose()
-        }
-    }
-
-    Button {
-        id: trigger
-        anchors.fill: parent
-        label: bluetoothIcon.source === "" ? "BT" : ""
-        labelSize: Theme.fontItem
-        active: root.menuOpen || root.anyConnected || hovered
-        activeColor: root.anyConnected ? Theme.blue : Theme.slate100
-        normalColor: Theme.slate500
-        outlineColor: root.anyConnected ? Theme.blue : Theme.slate700
-        normalTextColor: Theme.slate900
-        onClicked: {
-            if (root.menuOpen)
-                root.closeMenu()
-            else
-                root.openMenu()
-        }
-    }
-
-    IconImage {
-        id: bluetoothIcon
-        anchors.centerIn: parent
-        width: Theme.px(24)
-        height: width
-        source: Quickshell.iconPath("bluetooth-symbolic", true)
-        visible: source !== ""
-    }
-
-    Timer {
-        id: closeTimer
-        interval: 180
-        onTriggered: {
-            if (!root.triggerHovered && !root.popupHovered)
-                root.closeMenu()
-        }
-    }
-
     Timer {
         id: scanTimeout
         interval: 1800
@@ -313,49 +256,6 @@ Item {
             }
         }
     }
-
-    PopupWindow {
-        id: deviceBay
-        anchor.item: root
-        anchor.edges: Edges.Bottom | Edges.Left
-        anchor.gravity: Edges.Bottom | Edges.Right
-        anchor.margins.top: Theme.gap
-        implicitWidth: Theme.px(360)
-        implicitHeight: root.bayContentHeight + Theme.gap * 4
-        color: "transparent"
-        visible: root.menuOpen
-        onClosed: root.closeMenu()
-
-        Item {
-            id: surface
-            width: deviceBay.width
-            height: deviceBay.height
-
-            HoverHandler {
-                onHoveredChanged: {
-                    root.popupHovered = hovered
-                    if (hovered)
-                        closeTimer.stop()
-                    else
-                        root.scheduleClose()
-                }
-            }
-
-            Rectangle {
-                anchors.fill: parent
-                color: Theme.black
-                opacity: 0.96
-                border.width: Theme.borderWidth
-                border.color: Theme.blue
-                radius: Theme.hairlineRadius
-            }
-
-            Hairline {
-                anchors.fill: parent
-                topCorner: true
-                bottomCorner: true
-                color: Theme.blue
-            }
 
             ColumnLayout {
                 id: content
@@ -609,6 +509,4 @@ Item {
                     wrapMode: Text.Wrap
                 }
             }
-        }
-    }
 }

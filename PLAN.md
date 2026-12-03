@@ -214,7 +214,7 @@ X-KDE-Shortcuts=Meta+Space
 
 Templates: `session/lcars-launcher.desktop` (Meta+Space) and
 `session/lcars-switcher.desktop` (Meta+X), and `session/lcars-frame.desktop`
-(Meta+C, frame full ↔ autohide); the installer renders `@QS@`,
+(Meta+Shift+L, left panel hide/show); the installer renders `@QS@`,
 installs them and runs `kbuildsycoca6`. Check registration without touching
 `kglobalshortcutsrc` (defaults live in kglobalaccel's memory):
 `busctl --user --auto-start=no call org.kde.kglobalaccel /component/lcars_launcher_desktop org.kde.kglobalaccel.Component allShortcutInfos`.
@@ -599,7 +599,7 @@ credit, source URL, `size` (repo copy) and `originalSize`.
   clicking another segment swaps. Segments light up (`slate100`) on hover.
 - **Hidden mode:** no frame surfaces visible; exclusive zones 0.
 - Per-panel hiding (superseded): each panel hides on its own and keeps its rail.
-  Meta+C left panel, Meta+Shift+T top panel, Meta+Shift+B bottom panel.
+  Meta+Shift+L left panel, Meta+Shift+T top panel, Meta+Shift+B bottom panel.
 - Also scriptable: `qs ipc -c lcars call frame toggleLeft|toggleTop|toggleBottom`.
 
 ### How windows "zoom to fill"

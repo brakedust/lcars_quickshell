@@ -354,10 +354,15 @@ Scope {
                     Label { text: frame.screenInfo; size: Theme.fontItem }
                 }
                 Applet { visible: frame.primary; MediaControls {} }
-                Applet { visible: frame.primary; BluetoothApplet {} }
                 // Invisible spacer that takes all the spare width, pushing SESSION to the right;
-                // the rail draws a filler segment under it.
+                // the rail draws a filler segment under it. Icon-only applets follow the spacer.
                 Item { Layout.fillWidth: true }
+                Applet { id: btApplet; visible: frame.primary; BluetoothApplet { revealed: btApplet.peeked } }
+                Applet {
+                    id: notificationsApplet
+                    visible: frame.primary
+                    NotificationApplet { revealed: notificationsApplet.peeked }
+                }
                 Applet {
                     visible: frame.primary
                     SessionButton { cornerRadius: Theme.px(Config.panelButtonRadius, 0) }

@@ -32,6 +32,7 @@ Plan a Bluetooth pairing and connection applet for the LCARS Quickshell panel. S
 - [x] **Add audio-tool actions** — BudsLink and JamesDSP launch actions resolve installed desktop entries only and use `Apps.launch()`.
 - [x] **Integrate into the primary top panel** — added the applet to `Frame.qml` through the existing `Applet` pattern, primary screen only.
 - [x] **Fix pairing bay layout** — the device bay and pairing subpanel now size from explicit row heights, so the popup grows and shrinks cleanly when the PAIR NEW DEVICE / CLOSE PAIRING BAY toggle is used. Verified open and closed states with a temporary probe (removed afterwards).
+- [x] **Convert to an icon applet** — the applet is now an `IconApplet` (`lcars/IconApplet.qml`): a QML-drawn Bluetooth glyph (`lcars/BluetoothGlyph.qml`) on the panel, with the device bay in a popup anchored to it, opened on hover or click and closed when the pointer leaves. When the rail reveals the applet on a hidden panel (`Frame.qml`, `revealed`), the panel opens in place of the icon. Loads with no binding-loop warnings. Confirmed on screen: the panel opens on mouse over. Rail reveal on hover mode not yet confirmed.
 - [~] **Validate behavior (in progress)** — a temporary Quickshell probe loaded the integrated `Frame` and Bluetooth/PipeWire QML without Bluetooth applet errors, and the pairing toggle layout was checked in both directions. Actual connect/disconnect/pair interactions and hardware-dependent profile/app availability remain untested to avoid changing paired-device state.
 
 ## Checklist workflow

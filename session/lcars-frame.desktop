@@ -4,4 +4,4 @@ Name=LCARS Left Panel
 Comment=Show or hide the LCARS left panel
 Exec=@QS@ ipc -c lcars call frame toggleLeft
 NoDisplay=true
-X-KDE-Shortcuts=Meta+C
+X-KDE-Shortcuts=Meta+Shift+L

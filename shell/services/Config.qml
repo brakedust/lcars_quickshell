@@ -62,6 +62,7 @@ Singleton {
     readonly property string overlaySwap: ["tuck", "roll", "cascade", "colour"].includes(cfg.panel.overlaySwap) ? cfg.panel.overlaySwap : "tuck"
     // Which launcher overlay answers Meta+Space: classic | lcars (unknown values: classic).
     readonly property string launcherStyle: cfg.launcher.style === "lcars" ? "lcars" : "classic"
+    readonly property string notificationStyle: cfg.notifications.style === "pill" ? "pill" : "classic"
     // Font sizes, logical px, clamped to 8…72 (Theme applies uiScale).
     readonly property int fontMicro: clampFont(cfg.fonts.micro)
     readonly property int fontLabel: clampFont(cfg.fonts.label)
@@ -97,6 +98,7 @@ Singleton {
     function setRailThickness(thickness: int): void { cfg.panel.railThickness = thickness }
     function setOverlaySwap(style: string): void { cfg.panel.overlaySwap = style }
     function setLauncherStyle(style: string): void { cfg.launcher.style = style === "lcars" ? "lcars" : "classic" }
+    function setNotificationStyle(style: string): void { cfg.notifications.style = style === "pill" ? "pill" : "classic" }
     function setFontMicro(px: int): void { cfg.fonts.micro = px }
     function setFontLabel(px: int): void { cfg.fonts.label = px }
     function setFontBody(px: int): void { cfg.fonts.body = px }
@@ -176,6 +178,9 @@ Singleton {
                 property string overlaySwap: "tuck"
             }
             property JsonObject launcher: JsonObject {
+                property string style: "classic"
+            }
+            property JsonObject notifications: JsonObject {
                 property string style: "classic"
             }
             // Font sizes in logical px (before uiScale), one per Theme font token.

@@ -1,4 +1,5 @@
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 import QtQuick
 import QtQuick.Layouts
@@ -45,6 +46,36 @@ PanelWindow {
         Qt.callLater(() => backdrop.forceActiveFocus())
     }
     function close(): void { Overlays.galleryOpen = false }
+    property string sampleError: ""
+
+    function sendSample(urgency: string): void {
+        if (sampleRunner.running) {
+            sampleError = "WAIT FOR THE CURRENT SAMPLE TO FINISH"
+            return
+        }
+        sampleError = ""
+        sampleRunner.command = [
+            "notify-send",
+            "--app-name=LCARS SAMPLE",
+            "--urgency=" + urgency,
+            "--expire-time=8000",
+            "LCARS NOTIFICATION",
+            "Sample " + urgency + " notification. Open the notification applet to review its history."
+        ]
+        sampleRunner.running = true
+    }
+
+    Process {
+        id: sampleRunner
+        stderr: StdioCollector {
+            onStreamFinished: {
+                if (text.trim() !== "") {
+                    root.sampleError = text.trim()
+                    console.warn("Gallery sample notification:", root.sampleError)
+                }
+            }
+        }
+    }
 
     // A newer overlay took the chrome (newest wins, decision D3): close.
     Connections {
@@ -124,6 +155,90 @@ PanelWindow {
             Label { text: section.note; color: Theme.slate700; size: Theme.fontLabel }
         }
         ColumnLayout { id: content; spacing: Theme.gap * 2; Layout.fillWidth: true }
+    }
+
+    component NotificationExample: Item {
+        id: example
+        property string style: "classic"
+        readonly property bool pillStyle: style === "pill"
+        implicitWidth: Theme.px(500)
+        implicitHeight: Theme.px(132)
+
+        Rectangle {
+            x: Theme.px(12)
+            y: Theme.px(20)
+            width: parent.width - x
+            height: parent.height - y
+            color: Theme.black
+            opacity: example.pillStyle ? 0.96 : 0.88
+        }
+        Hairline {
+            anchors.fill: parent
+            topCorner: true
+            bottomCorner: true
+            color: Theme.blue
+            visible: example.pillStyle
+        }
+        Elbow {
+            corner: "topLeft"
+            color: Theme.slate500
+            columnWidth: Theme.px(12)
+            armThickness: Theme.px(20)
+            outerRadius: Theme.px(12)
+            innerRadius: Theme.px(6)
+            width: Theme.px(200)
+            height: parent.height
+            visible: !example.pillStyle
+        }
+        Label {
+            x: Theme.px(16)
+            width: Theme.px(178)
+            height: Theme.px(20)
+            text: "LCARS SAMPLE"
+            horizontalAlignment: Text.AlignRight
+            color: Theme.black
+            size: Theme.fontLabel
+            font.weight: Font.DemiBold
+            visible: !example.pillStyle
+        }
+        Rectangle {
+            x: Theme.px(206)
+            width: parent.width - x - Theme.px(40)
+            height: Theme.px(20)
+            color: Theme.slate300
+            visible: !example.pillStyle
+        }
+        Pill {
+            x: Theme.px(8)
+            width: Theme.px(200)
+            height: Theme.px(20)
+            leftCap: true
+            rightCap: true
+            label: "LCARS SAMPLE"
+            labelSize: Theme.fontLabel
+            labelColor: Theme.black
+            color: Theme.blue
+            visible: example.pillStyle
+        }
+        ColumnLayout {
+            x: example.pillStyle ? Theme.px(14) : Theme.px(28)
+            y: Theme.px(28)
+            width: parent.width - x - Theme.px(14)
+            spacing: Theme.px(4)
+            Label {
+                Layout.fillWidth: true
+                text: "LCARS NOTIFICATION"
+                color: Theme.coral
+                size: Theme.fontHeadline
+            }
+            Label {
+                Layout.fillWidth: true
+                text: "A sample notification, routed through the desktop notification service."
+                color: Theme.slate300
+                size: Theme.fontBody
+                wrapMode: Text.Wrap
+            }
+        }
     }
 
     // The window scrolls vertically when the sections are taller than the window.
@@ -257,6 +372,37 @@ PanelWindow {
                     Pill { leftCap: true; label: "LEFT"; color: Theme.coral; implicitWidth: Theme.px(200) }
                     Pill { rightCap: true; label: "RIGHT"; color: Theme.coral; implicitWidth: Theme.px(200) }
                     Pill { label: "NONE"; color: Theme.coral; implicitWidth: Theme.px(200) }
+                }
+            }
+
+            Section {
+                title: "NOTIFICATION STYLES"
+                note: "CLASSIC CARD · PILL CARD · SEND NORMAL OR CRITICAL THROUGH DBUS"
+                ColumnLayout {
+                    spacing: Theme.px(20)
+                    NotificationExample { Layout.fillWidth: true; style: "classic" }
+                    NotificationExample { Layout.fillWidth: true; style: "pill" }
+                }
+                RowLayout {
+                    spacing: Theme.gap
+                    Button {
+                        label: "SEND NORMAL"
+                        labelSize: Theme.fontLabel
+                        onClicked: root.sendSample("normal")
+                    }
+                    Button {
+                        label: "SEND CRITICAL"
+                        labelSize: Theme.fontLabel
+                        activeColor: Theme.red
+                        onClicked: root.sendSample("critical")
+                    }
+                    Label {
+                        Layout.fillWidth: true
+                        text: root.sampleError
+                        color: Theme.red
+                        size: Theme.fontLabel
+                        visible: root.sampleError !== ""
+                    }
                 }
             }
 
