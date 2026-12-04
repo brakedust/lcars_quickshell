@@ -23,6 +23,8 @@ Item {
     // Set by the wrapping Applet while the rail has slid it out (a hidden panel), so the
     // panel shows in place of the icon.
     property bool revealed: false
+    // Keep the glyph hidden throughout the peek animation, including its return behind the rail.
+    property bool hideIcon: false
     readonly property bool hovered: trigger.hovered
     property bool panelHovered: false
     default property alias panelContent: panelHost.data
@@ -46,10 +48,10 @@ Item {
         panelClosed()
     }
 
-    onRevealedChanged: Qt.callLater(revealed ? openPanel : closePanel)
+    onRevealedChanged: revealed ? openPanel() : scheduleClose()
 
     function scheduleClose(): void {
-        if (!trigger.hovered && !panelHovered)
+        if (!trigger.hovered && !panelHovered && !revealed)
             closeTimer.restart()
     }
 
@@ -67,14 +69,14 @@ Item {
     Loader {
         anchors.centerIn: parent
         sourceComponent: root.icon
-        visible: !root.opened && !root.revealed
+        visible: !root.opened && !root.revealed && !root.hideIcon
     }
 
     Timer {
         id: closeTimer
         interval: 180
         onTriggered: {
-            if (!trigger.hovered && !root.panelHovered)
+            if (!trigger.hovered && !root.panelHovered && !root.revealed)
                 root.closePanel()
         }
     }

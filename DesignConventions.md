@@ -49,10 +49,11 @@ system tray icon. When the user activates the icon, the applet's panel is shown 
 icon.
 
 - **Resting state**: only the icon is shown, as one segment in the rail or panel.
-- **Activation**: hovering or clicking the segment opens the panel. When the rail slides a hidden panel's applet out, the panel opens instead of the icon. The icon is hidden while the panel is open, and the segment shows its active colour.
+- **Activation**: hovering or clicking the segment opens the panel. When the rail slides a hidden panel's applet out, the panel opens instead of the icon. Hide the glyph throughout the full slide-out and return animation; the segment shows its active colour.
 - **Dismissal**: the panel closes when the pointer leaves both the segment and the panel, or when the segment is clicked again.
 - **Implementation**: `lcars/IconApplet.qml` provides the segment, activation, and popup. The applet's icon is a Component (for example `lcars/BluetoothGlyph.qml`, a QML-drawn glyph), and its panel contents are its default children.
 - **Bluetooth** (`modules/BluetoothApplet.qml`) is an example. It shows its glyph and opens its device bay on hover.
+- **System tray** (`modules/SystemTrayApplet.qml`) groups StatusNotifier items in an icon applet. Activate an item to open it, use its menu on right-click, and use middle-click for its secondary action.
 - **Placement**: group icon-only applets together in the primary top bar, immediately before the Session button.
 - **Popup surfaces**: an icon applet's panel is a `PopupWindow` anchored to the applet, as `IconApplet` and `SessionButton` do. Overlays (section 3) are not popups.
 

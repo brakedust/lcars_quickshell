@@ -213,6 +213,16 @@ Singleton {
     function launch(e: var): void {
         console.info("launch", e.id)
         if (e.lcars) { e.run(); return }
+        // This Flatpak cannot start in this session because its expected
+        // per-app document-portal directory is absent. It does not need file
+        // access, so launch it in a user scope without the documents portal.
+        if (e.id === "io.github.maniacx.BudsLink") {
+            Quickshell.execDetached([
+                "systemd-run", "--user", "--scope", "--quiet", "--",
+                "flatpak", "run", "--no-documents-portal", e.id
+            ])
+            return
+        }
         Quickshell.execDetached(["sh", "-c", launchScript, "lcars-launch", e.id])
     }
 }

@@ -16,7 +16,7 @@ replaces `plasmashell` while keeping KWin and the rest of Plasma's services.
 **Keep this table current:** update it (and the phase's own *Status* line)
 whenever work lands, is deferred, or is reordered.
 
-Last updated: 2026-11-26.
+Last updated: 2026-12-03.
 
 | Item | Status | Commit | Details |
 |---|---|---|---|
@@ -31,7 +31,7 @@ Last updated: 2026-11-26.
 | Phase 5 — Media / audio | 🟡 in progress | `caeae9c` | Top-panel transport + volume/mute built; needs live check |
 | Phase 6b — Drop-down terminal (tmux) | ⬜ todo | — | |
 | Phase 6c — Notifications: history, DND, grouping | ⬜ todo | — | |
-| Phase 7 — Desktop completeness (tasks, keypad, tray, retract anim, peek) | ⬜ todo | — | |
+| Phase 7 — Desktop completeness (tasks, keypad, tray, retract anim, peek) | ▶ in progress | — | System tray host implemented; desktop keypad, red-alert mode and remaining auto-hide polish remain. |
 
 Legend: ✅ done · ▶ in progress / next · ⏸ deferred · ⬜ todo.
 
@@ -1116,11 +1116,17 @@ so they survive shell restarts.
   `$SHELL`.
 
 ### Phase 7 — Desktop completeness
-- Task list + active window + desktops keypad via `org.kde.taskmanager`
-  (`TasksModel`, `VirtualDesktopInfo`), system tray, session menu
-  (logout/reboot/shutdown), red-alert mode.
-- Auto-hide polish: LCARS retract animation, hold-to-peek, fullscreen
-  auto-hide.
+**Status (2026-12-03): ▶ in progress** — the task row/switcher, session menu,
+and system tray host are built; desktop keypad, red-alert mode, and remaining
+auto-hide polish are open.
+
+- `modules/SystemTrayApplet.qml` hosts StatusNotifier items: primary activation,
+  secondary activation, and each item's DBus menu. JamesDSP registration and
+  activation are verified live.
+- Still to do: desktops keypad via `VirtualDesktopInfo` (real desktops + create),
+  red-alert mode, hold-to-peek shortcut, and fullscreen auto-hide.
+- Manual check remaining: visually verify the LCARS tray panel and a client
+  context menu.
 
 ## Repo layout (proposed)
 

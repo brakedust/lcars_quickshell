@@ -1,4 +1,5 @@
 import Quickshell
+import Quickshell.Services.SystemTray
 import Quickshell.Wayland
 import QtQuick
 import QtQuick.Layouts
@@ -357,11 +358,29 @@ Scope {
                 // Invisible spacer that takes all the spare width, pushing SESSION to the right;
                 // the rail draws a filler segment under it. Icon-only applets follow the spacer.
                 Item { Layout.fillWidth: true }
-                Applet { id: btApplet; visible: frame.primary; BluetoothApplet { revealed: btApplet.peeked } }
+                Applet {
+                    id: trayApplet
+                    visible: frame.primary && SystemTray.items.values.length > 0
+                    SystemTrayApplet {
+                        revealed: trayApplet.peeked
+                        hideIcon: trayApplet.peeked || trayApplet.peekAmount > 0
+                    }
+                }
+                Applet {
+                    id: btApplet
+                    visible: frame.primary
+                    BluetoothApplet {
+                        revealed: btApplet.peeked
+                        hideIcon: btApplet.peeked || btApplet.peekAmount > 0
+                    }
+                }
                 Applet {
                     id: notificationsApplet
                     visible: frame.primary
-                    NotificationApplet { revealed: notificationsApplet.peeked }
+                    NotificationApplet {
+                        revealed: notificationsApplet.peeked
+                        hideIcon: notificationsApplet.peeked || notificationsApplet.peekAmount > 0
+                    }
                 }
                 Applet {
                     visible: frame.primary
