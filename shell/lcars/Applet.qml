@@ -76,14 +76,13 @@ Item {
     ]
     opacity: swapAmount
 
-    // Opaque while it overlays the application area; half transparent while it is peeked
-    // out while its panel is hidden (peekAmount is 0 when the applet is in place, so it is opaque there).
+    // Keep the applet background opaque while peeking over the application area.
     Rectangle {
         anchors.fill: parent
         z: -1
         color: Theme.black
         radius: Theme.px(Config.panelButtonRadius, 0)
-        opacity: 1 - 0.5 * root.peekAmount
+        opacity: 1
     }
 
     // Holds the content: a GridLayout used as a single row (horizontal) or column
