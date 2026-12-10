@@ -57,7 +57,15 @@ icon.
 - **Placement**: group icon-only applets together in the primary top bar, immediately before the Session button.
 - **Popup surfaces**: an icon applet's panel is a `PopupWindow` anchored to the applet, as `IconApplet` and `SessionButton` do. Overlays (section 3) are not popups.
 
-### 2.2 Notification cards
+### 2.2 Calendar panel
+
+`modules/CalendarPanel.qml` is a month-only popup opened from the primary screen's top-left
+frame elbow. It uses Qt Quick Controls `MonthGrid` and `DayOfWeekRow`, with dedicated year
+controls that preserve the displayed month. Weekend dates use the coral accent; today's
+highlight takes precedence. The right rail shows the ISO week, leap-year status, and year
+progress. It has no events or external calendar source.
+
+### 2.3 Notification cards
 
 Notification popups and history entries share the style selected in the configuration
 overlay's DISPLAY section. **CLASSIC** is the default and retains the original popup card;

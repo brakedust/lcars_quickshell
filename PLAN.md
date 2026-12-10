@@ -1123,10 +1123,14 @@ auto-hide polish are open.
 - `modules/SystemTrayApplet.qml` hosts StatusNotifier items: primary activation,
   secondary activation, and each item's DBus menu. JamesDSP registration and
   activation are verified live.
+- `modules/CalendarPanel.qml` implements the month calendar popup triggered by
+  the primary top-left elbow, including year navigation and weekend coloring;
+  live interaction is verified and broader layout checks remain.
 - Still to do: desktops keypad via `VirtualDesktopInfo` (real desktops + create),
   red-alert mode, hold-to-peek shortcut, and fullscreen auto-hide.
 - Manual check remaining: visually verify the LCARS tray panel and a client
-  context menu.
+  context menu; verify calendar layout at default/compact scales and on
+  secondary screens.
 
 ## Repo layout (proposed)
 
@@ -1260,7 +1264,10 @@ works with no shell; or switch to a TTY and run
 - [ ] Interaction spec per frame element (clicks, wheel, right-click).
 - [ ] Desktops keypad: show the real desktops (+ create) vs fixed N
       (this machine has 1 desktop).
-- [ ] Popup/menu style + mockup (tray menus, session menu, calendar, volume).
+- [ ] Popup/menu style + mockup (tray menus, session menu, volume).
+- [ ] Calendar layout validation at default/compact scales and on secondary
+      screens (year navigation and weekend coloring verified; implementation:
+      `shell/modules/CalendarPanel.qml`; mockup: `mockups/ver03/calendar-panel.svg`).
 - [ ] Notifications spec (placement, timeout, stacking, urgency, actions,
       history, DND).
 - [ ] App launching via `systemd-run --user --scope` so apps survive shell

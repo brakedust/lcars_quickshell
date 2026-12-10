@@ -77,6 +77,7 @@ Scope {
     // The applet slid out while its panel is hidden (one at a time); null = none. `var` = untyped. Each
     // Applet compares itself to this to decide whether to slide out.
     property var peeked: null
+    property bool calendarOpen: false
     // A JS function inside a QML object; clicking the peeked applet's segment again closes it.
     function togglePeek(applet: var): void { peeked = peeked === applet ? null : applet }
 
@@ -283,6 +284,11 @@ Scope {
                 handover: frame.primary && Chrome.handover
                 swapStyle: Config.overlaySwap
                 overlayContent: frame.primary ? Chrome.topPanel : []
+                elbowInteractive: frame.primary
+                elbowColor: topEdge.elbowPressed ? Theme.slate700
+                          : topEdge.elbowHovered ? Theme.slate100
+                          : frame.calendarOpen ? Theme.slate300 : Theme.slate500
+                onElbowClicked: frame.calendarOpen = !frame.calendarOpen
                 // `applet => …` is an arrow function taking the signal's parameter.
                 onAppletClicked: applet => frame.togglePeek(applet)
                 onAppletHovered: (applet, inside) => frame.hoverPeek(applet, inside)
@@ -472,6 +478,38 @@ Scope {
                 peeked: frame.peeked
                 onAppletClicked: applet => frame.togglePeek(applet)
                 onAppletHovered: (applet, inside) => frame.hoverPeek(applet, inside)
+            }
+
+            PopupWindow {
+                id: calendarPopup
+                anchor.window: win
+                anchor.rect.x: Theme.columnWidth + Theme.px(10)
+                anchor.rect.y: Theme.frameEdgeHeight
+                anchor.rect.width: 1
+                anchor.rect.height: 1
+                anchor.edges: Edges.Bottom | Edges.Left
+                anchor.gravity: Edges.Bottom | Edges.Right
+                implicitWidth: calendarPanel.implicitWidth
+                implicitHeight: calendarPanel.implicitHeight
+                color: "transparent"
+                grabFocus: true
+                visible: progress > 0
+                onClosed: frame.calendarOpen = false
+
+                property real progress: frame.calendarOpen ? 1 : 0
+                Behavior on progress {
+                    NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic }
+                }
+
+                Item {
+                    anchors.fill: parent
+                    clip: true
+
+                    CalendarPanel {
+                        id: calendarPanel
+                        y: (calendarPopup.progress - 1) * height
+                    }
+                }
             }
         }
     }

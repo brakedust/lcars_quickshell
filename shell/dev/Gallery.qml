@@ -4,6 +4,7 @@ import Quickshell.Wayland
 import QtQuick
 import QtQuick.Layouts
 import qs.lcars
+import qs.modules
 import qs.services
 
 // Dev window showing every component of qs.lcars (lcars/*.qml), laid out like
@@ -327,6 +328,16 @@ PanelWindow {
                     elbow: false
                     leadLabel: "DP-2"
                     Label { text: "SECONDARY SCREEN · PILL CAPS"; color: Theme.slate300; size: Theme.fontItem }
+                }
+            }
+
+            Section {
+                title: "CALENDAR PANEL"
+                note: "MONTH GRID · ISO WEEK · YEAR STATUS"
+                CalendarPanel {
+                    Layout.alignment: Qt.AlignLeft
+                    Layout.preferredWidth: implicitWidth
+                    Layout.preferredHeight: implicitHeight
                 }
             }
 
